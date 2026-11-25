@@ -26,3 +26,6 @@ playwright-report/
 store/raw/
 dist-cli/
 dist-lib/
+
+# paul-geo-nextjs build
+packages/nextjs/dist-css/

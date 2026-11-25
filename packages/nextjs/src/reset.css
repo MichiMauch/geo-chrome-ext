@@ -1,0 +1,40 @@
+/*
+ * Small reset inside our own elements. Specificity (0,1,0) beats the host's
+ * element rules (h2, button, ul …); our utilities come later and win.
+ */
+[data-geo-root],
+[data-geo-root] :where(*, ::before, ::after) {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+[data-geo-root] :where(h2, h3, h4, h5) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+}
+[data-geo-root] :where(ul) {
+  list-style: none;
+}
+[data-geo-root] :where(button) {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  text-transform: none;
+}
+[data-geo-root] :where(pre, code) {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+[data-geo-root] :where(svg) {
+  display: block;
+}
+[data-geo-root]:where(aside) {
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}

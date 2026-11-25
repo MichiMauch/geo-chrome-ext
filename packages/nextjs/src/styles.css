@@ -1,0 +1,10 @@
+/*
+ * Styles of the toolbar button and the panel. Utilities carry the geo: prefix
+ * (classes and theme variables), so they neither override nor depend on the
+ * host's CSS. No preflight: the host page keeps its own base styles. They are
+ * unlayered, so a host using cascade layers cannot override them by accident.
+ */
+@import './reset.css';
+@import 'tailwindcss/theme.css' prefix(geo);
+@import 'tailwindcss/utilities.css' source(none);
+@source './client';
