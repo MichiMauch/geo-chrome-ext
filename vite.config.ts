@@ -1,4 +1,6 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { resolve } from 'path';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -7,6 +9,17 @@ const buildTarget = process.env.BUILD_TARGET; // 'content' | 'background' | 'rep
 export default defineConfig({
   plugins: buildTarget ? [] : [tailwindcss()],
   base: './',
+  // Each package runs its tests with its own config: packages/nextjs needs
+  // __GEO_VERSION__ and the alias for paul-geo-nextjs/client.
+  test: {
+    projects: [
+      {
+        extends: true,
+        test: { name: 'extension', exclude: [...configDefaults.exclude, 'packages/**'] },
+      },
+      'packages/nextjs',
+    ],
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: !buildTarget, // Only empty on popup build (first build)
