@@ -17,7 +17,7 @@
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/lib-types-entry.mjs",
     "geo": "node dist-cli/geo.mjs",
     "type-check": "tsc --noEmit && tsc -p tsconfig.corpus.json",
-    "package": "npm run build && cd dist && zip -r ../geo-analyzer-extension.zip .",
+    "package": "npm run build && rm -f geo-analyzer-extension.zip && cd dist && zip -qr ../geo-analyzer-extension.zip .",
     "test": "vitest",
     "corpus": "vitest run src/__corpus__",
     "corpus:update": "UPDATE_CORPUS=1 vitest run src/__corpus__",
