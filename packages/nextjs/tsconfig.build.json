@@ -7,6 +7,6 @@
     "rootDir": "../..",
     "outDir": "./dist/types"
   },
-  "include": ["src/index.ts", "src/client/index.ts", "src/server/index.ts", "src/env.d.ts"],
+  "include": ["src/index.ts", "src/client/index.ts", "src/react/index.ts", "src/mount/index.ts", "src/server/index.ts", "src/env.d.ts"],
   "exclude": ["src/**/*.test.ts"]
 }

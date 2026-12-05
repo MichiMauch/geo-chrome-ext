@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`paul-geo-nextjs` without Next.js:** New entries `paul-geo-nextjs/react` (the same button and panel for any React app, page path from `window.location`, following back/forward, Astro view transitions and the Navigation API) and `paul-geo-nextjs/mount` (`mountGeo()` adds the button to any website, `loadGeoWhen(check)` loads button, React rendering and analyzer only when the site's own check passes, so visitors download none of it). `next` is now an optional peer dependency.
+- **Floating button:** `variant="floating"` shows a labelled button with score and traffic light at the bottom right, for sites without an editor toolbar. Default for `mountGeo()`.
+
+### Changed
+
+- **Bot probe authorization gets the request:** `createBotProbeHandler({ isAuthorized })` now calls `isAuthorized(request)`, so sites that keep their session in a cookie (Astro, plain Node) can check it. Only `true` lets the probe run. Existing functions without a parameter keep working.
+
 ## [4.14.3] - 2026-12-05
 
 ### Added

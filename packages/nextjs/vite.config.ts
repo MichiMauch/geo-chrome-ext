@@ -5,10 +5,13 @@ import { dropLanguages } from '../../scripts/vite-drop-languages';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
-// Three entries:
+// Five entries:
 //   index  – smart action factory, usable from a server component
-//   client – toolbar button and panel ('use client'); loads the analyzer
-//            lazily, so the 650 kB only reach editors who open a page
+//   client – button and panel for Next.js ('use client', path from the App
+//            Router); loads the analyzer lazily, so the 650 kB only reach
+//            editors who open a page
+//   react  – the same button and panel without Next.js ('use client')
+//   mount  – mountGeo()/loadGeoWhen() for any website; tiny until mounted
 //   server – route handler for the bot probe
 // The analyzer (lib/) is bundled in, so rules and UI ship as one version.
 export default defineConfig({
@@ -24,6 +27,8 @@ export default defineConfig({
       entry: {
         index: 'src/index.ts',
         client: 'src/client/index.ts',
+        react: 'src/react/index.ts',
+        mount: 'src/mount/index.ts',
         server: 'src/server/index.ts',
       },
       formats: ['es'],
@@ -46,7 +51,8 @@ export default defineConfig({
         },
         // Next needs the directive at the top of the client module; Rollup
         // drops module-level directives, so it is added back here.
-        banner: (chunk) => (chunk.isEntry && chunk.name === 'client' ? "'use client';" : ''),
+        banner: (chunk) =>
+          chunk.isEntry && (chunk.name === 'client' || chunk.name === 'react') ? "'use client';" : '',
       },
       onwarn(warning, warn) {
         if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;

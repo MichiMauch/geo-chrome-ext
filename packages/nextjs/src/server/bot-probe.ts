@@ -11,8 +11,11 @@ import {
 export type BotProbeOptions = {
   /** Public origin of the site, e.g. https://www.example.ch */
   origin: () => string | undefined;
-  /** Only editors may trigger the probe */
-  isAuthorized: () => Promise<boolean>;
+  /**
+   * Only editors may trigger the probe. Gets the request, so hosts that keep
+   * their session in a cookie can check it; anything but true answers 401.
+   */
+  isAuthorized: (request: Request) => boolean | Promise<boolean>;
   /** Per crawler request. The requests run in parallel. */
   timeoutMs?: number;
   /** Results per path are reused this long, unless the client asks for fresh */
@@ -72,7 +75,7 @@ export function createBotProbeHandler({
   const cache = new Map<string, Probe>();
 
   return async function GET(request: Request) {
-    if (!(await isAuthorized())) {
+    if ((await isAuthorized(request)) !== true) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
