@@ -52,18 +52,48 @@ bd close <id>         # Complete work
 
 ## Build & Test
 
-_Add your build and test commands here_
-
 ```bash
-# Example:
-# npm install
-# npm test
+npx vitest run          # alle Tests: Extension, Korpus, packages/nextjs (eigene Konfiguration)
+npx tsc --noEmit        # Typecheck
+npm run build           # Extension nach dist/
+npm run package         # Extension bauen und frisches ZIP für den Chrome Web Store
+UPDATE_CORPUS=1 npx vitest run src/__corpus__/corpus.test.ts   # Korpus neu schreiben, Diff in corpus/expected/ prüfen
+cd packages/nextjs && npm run build   # npm-Paket paul-geo-analyzer
 ```
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+- `src/` ist die Chrome-Extension. Die Analyseregeln (`src/analyzers`, `src/utils`, `src/config`) arbeiten nur auf einem `PageData`-Objekt, ohne `chrome.*`.
+- `lib/` macht dieselben Regeln im Browser einer beliebigen Website nutzbar.
+- `packages/nextjs/` ist das npm-Paket **`paul-geo-analyzer`** (früher `paul-geo-nextjs`, auf npm als veraltet markiert): Button und Panel für Next.js (`/client`, `geoSmartAction()`), jede React-App (`/react`), jede Website (`/mount` mit `mountGeo()` und `loadGeoWhen()`) und die Bot-Probe (`/server`). Die Regeln aus `lib/` sind eingebaut, die Paketversion folgt der Extension (`scripts/sync-version.mjs`).
+- `cli/` ist die Kommandozeile `geo` (Node, jsdom).
+
+Wer das Paket nutzt: das Frontend von economiesuisse (Bitbucket `NETNODEAG/frontend.economiesuisse.ch`, NodeHive-Toolbar) und kokomo.house (`~/Documents/Development/kokomo-relaunch`, Astro, Floating-Button nur für den Admin).
+
+## Release
+
+### Was eine Änderung betrifft
+
+| Änderung | Chrome Web Store | npm-Paket | economiesuisse und kokomo |
+| --- | :---: | :---: | :---: |
+| Nur Oberfläche der Extension (Popup, Panel, Report) | ✓ | – | – |
+| Analyseregeln (`src/analyzers`, `src/utils`, `src/config`) | ✓ | ✓ | ✓ |
+| Nur npm-Paket (`packages/nextjs`) | – | ✓ | ✓ |
+
+Ändern sich die Regeln, ziehen alle nach. Sonst bewerten Extension und Button dieselbe Seite unterschiedlich.
+
+### Ablauf
+
+1. **Entwickeln:** Änderung mit Tests, `npx vitest run` und `npx tsc --noEmit` grün. Ändert sich eine Bewertung, Korpus neu schreiben und den Diff ansehen. Eintrag im `CHANGELOG.md` unter `[Unreleased]`, **auf Englisch**. Committen, pushen.
+2. **Release:** Version in `package.json`, `manifest.json` und `package-lock.json` (Zeilen 3 und 9) erhöhen, im CHANGELOG `[Unreleased]` durch `[X.Y.Z] - Datum` ersetzen, Commit `chore(release): X.Y.Z`, Tag `vX.Y.Z`, main und Tag pushen. Der Nutzer will kleine Schritte: im Zweifel Patch-Version, Version vor dem Release mit ihm klären.
+3. **Chrome Web Store** (wenn die Extension betroffen ist): Skill `/chrome-store-release`. Er baut, lädt per API hoch und fragt vor dem Einreichen. Konfiguration in `.chrome-webstore.json`, Zugangsdaten im macOS-Schlüsselbund (`chrome-webstore-api`). Eine Version, an der sich nur die Nummer geändert hat, muss nicht in den Store.
+4. **npm** (wenn Regeln oder Paket betroffen sind): Der Nutzer führt im eigenen Terminal `cd packages/nextjs && npm publish` aus. npm verlangt 2FA im Browser, das geht nicht über `!` in Claude Code. Die Paketversion setzt der Build selbst. Danach dauert es einige Minuten, bis npm die Version zeigt (vorher steht nur `0.0.0-stage` oder 404). Prüfen mit `npm view paul-geo-analyzer@X.Y.Z version dist.shasum`. Issue `geo-analyzer-extension-whc` (Trusted Publishing über GitHub Actions) soll diesen Schritt automatisieren.
+5. **Websites nachziehen** (wenn npm aktualisiert wurde), jeweils `npm install paul-geo-analyzer@X.Y.Z --save-exact`, Typecheck und Build prüfen:
+   - **kokomo:** in einem Worktree auf einem Branch arbeiten, weil im Hauptordner oft fremde Änderungen (neue Beiträge) liegen. Laut deren CLAUDE.md nach dem Build den Server starten und Routen abfragen. Ein Push auf `main` ist der Deploy: nur mit OK des Nutzers.
+   - **economiesuisse:** Branch, Push, Pull Request nach `develop` über Bitbucket (legt der Nutzer an, kein API-Zugang).
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+- `CHANGELOG.md` auf Englisch.
+- Commits im Stil Conventional Commits (`feat(...)`, `fix(...)`, `chore(release): X.Y.Z`).
+- Die Paketversion von `paul-geo-analyzer` ist immer die Version der Extension.
