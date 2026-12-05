@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- **Sources linked in the text count as references:** “Claims with sources” only counted references like “(BFE, 2024)”, “[1]” or “Source:”, so an article that links its sources right where it uses them (“Die Eawag schreibt, dass … 40 Liter …”) topped out at 50 %. An external link in a body paragraph that states a figure or attributes a statement (“laut”, “schreibt”, “according to”, “study” …) now counts as one reference per source. Links in price boxes, banners and other non-body text do not count. Links now carry the text of their paragraph (`LinkData.context`).
 - **Collapsible summary boxes:** A summary in `<details><summary>Zusammenfassung</summary>…</details>` was not recognised, because only `h2`–`h6` counted as the heading of a summary box. “Key information upfront” therefore missed the box and its figures. A `<summary>` element now counts as that heading.
 
 ## [4.14.2] - 2026-10-29

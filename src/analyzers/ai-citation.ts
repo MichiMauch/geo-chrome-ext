@@ -1,7 +1,7 @@
 import { PageData, AnalysisCategory, CategoryDetail, PageType, EvidenceLine } from '../types/analysis';
 import { BaseAnalyzer } from './base';
 import { GEO_CONFIG } from '../config/geo-config';
-import { getSourceLinks } from '../utils/source-links';
+import { getSourceLinks, isSourceLink, sourceKey } from '../utils/source-links';
 import { hasSchemaType } from '../utils/schema-types';
 import { excerpt, excludedLinkEvidence, hostList, matchExcerpt } from './trust-evidence';
 import { findDefinitionSentence } from './answerability';
@@ -22,6 +22,9 @@ interface Evaluation {
 }
 
 const MAX_EXAMPLES = 3;
+// Link context and content paragraph are compared by their start: the
+// context is cut at 600 characters.
+const INLINE_CONTEXT_PREFIX = 200;
 
 export class AiCitationAnalyzer extends BaseAnalyzer {
   protected readonly categoryKey = 'cat_aiCitation';
@@ -277,7 +280,12 @@ export class AiCitationAnalyzer extends BaseAnalyzer {
     const sourceLinks = links.length;
     const hasNumbers = pageData.paragraphs.some((p) => this.isFact(p));
 
-    let score = Math.min(0.5, citationCount / 4);
+    // A source linked right where a claim is made ("Die Eawag schreibt, dass
+    // … 40 Liter …") is a reference too, one per source.
+    const inline = this.inlineSourceLinks(pageData);
+    const references = citationCount + inline.length;
+
+    let score = Math.min(0.5, references / 4);
     if (sourceLinks >= t.sourceLinksWithNumbers && hasNumbers) score += 0.3;
     if (sourceLinks >= t.sourceLinksMany) score += 0.2;
 
@@ -287,7 +295,14 @@ export class AiCitationAnalyzer extends BaseAnalyzer {
       for (const text of [...new Set(citationExamples.map((c) => excerpt(c)))].slice(0, 2)) {
         evidence.push({ key: 'ev_sourcedClaims_citation_example', params: { text } });
       }
-    } else {
+    }
+    if (inline.length > 0) {
+      evidence.push({ key: 'ev_sourcedClaims_inline', params: { count: inline.length, hosts: hostList(inline) } });
+      for (const link of inline.slice(0, citationCount > 0 ? 1 : 2)) {
+        evidence.push({ key: 'ev_sourcedClaims_citation_example', params: { text: excerpt(link.text) } });
+      }
+    }
+    if (references === 0) {
       evidence.push({ key: 'ev_sourcedClaims_no_citations' });
     }
     evidence.push(
@@ -301,6 +316,27 @@ export class AiCitationAnalyzer extends BaseAnalyzer {
     evidence.push(...excludedLinkEvidence(pageData.links));
 
     return { score: Math.min(1, score), evidence };
+  }
+
+  // Source links whose paragraph states a figure or names who says it.
+  // The paragraph must be body text: price boxes ("ab 159 € Direkt zum
+  // Angebot") and banners ("Please fill in this survey") are not content
+  // paragraphs. Distinct sources, so linking the same study twice counts once.
+  private inlineSourceLinks(pageData: PageData): PageData['links'] {
+    const { attributions } = GEO_CONFIG.aiCitation.patterns;
+    const prefix = (text: string) => text.slice(0, INLINE_CONTEXT_PREFIX);
+    const bodyText = new Set(pageData.paragraphs.map(prefix));
+    const seen = new Set<string>();
+    const result: PageData['links'] = [];
+    for (const link of pageData.links) {
+      if (!link.context || !isSourceLink(link) || !bodyText.has(prefix(link.context))) continue;
+      if (!this.isFact(link.context) && !attributions.some((p) => p.test(link.context!))) continue;
+      const key = sourceKey(link);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(link);
+    }
+    return result;
   }
 
   // The first paragraphs a reader (and an AI) actually reads: skips a

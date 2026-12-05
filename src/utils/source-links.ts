@@ -58,12 +58,17 @@ export function isSourceLink(link: LinkData): boolean {
  * ("External sources") and AiCitation ("Claims with sources") so both checks
  * always count the same links.
  */
+// The same source with or without fragment, trailing slash or case
+export function sourceKey(link: LinkData): string {
+  return link.href.split('#')[0].replace(/\/$/, '').toLowerCase();
+}
+
 export function getSourceLinks(links: LinkData[]): LinkData[] {
   const seen = new Set<string>();
   const result: LinkData[] = [];
   for (const link of links) {
     if (!isSourceLink(link)) continue;
-    const key = link.href.split('#')[0].replace(/\/$/, '').toLowerCase();
+    const key = sourceKey(link);
     if (seen.has(key)) continue;
     seen.add(key);
     result.push(link);

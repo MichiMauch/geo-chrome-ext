@@ -502,6 +502,50 @@ describe('AiCitation — Report-Belege', () => {
     ]);
   });
 
+  it('sourcedClaims: sources linked at a figure or attribution count as references', () => {
+    const paragraphs = [
+      'Jede Person spült täglich 40 Liter durchs WC.',
+      'Die Fachstellen schreiben dasselbe.',
+      'Laut Kompotoi geht das.',
+      'Im Interview vom 28. November 2026 rechnet er vor.',
+      'Eine schöne Seite ohne Aussage.',
+    ];
+    const d = detail(makePage({
+      paragraphs,
+      links: [
+        link('https://www.eawag.ch/a', 'jeden Tag 40 Liter', { context: paragraphs[0] }),
+        link('https://www.eawag.ch/a#x', 'nochmals', { context: paragraphs[0] }),
+        link('https://www.energie-umwelt.ch/b', 'Aufteilung', { context: 'Die Fachstellen schreiben dasselbe.' }),
+        link('https://www.kompotoi.ch/c', 'Kompotoi', { context: 'Laut Kompotoi geht das.' }),
+        link('https://www.aargauerzeitung.ch/d', 'Interview', { context: 'Im Interview vom 28. November 2026 rechnet er vor.' }),
+        link('https://www.example.org/e', 'mehr', { context: 'Eine schöne Seite ohne Aussage.' }),
+      ],
+    }), 'criterion_sourcedClaims');
+    expect(d?.evidence?.slice(0, 3)).toEqual([
+      { key: 'ev_sourcedClaims_inline', params: { count: 4, hosts: 'eawag.ch, energie-umwelt.ch, kompotoi.ch, aargauerzeitung.ch' } },
+      { key: 'ev_sourcedClaims_citation_example', params: { text: 'jeden Tag 40 Liter' } },
+      { key: 'ev_sourcedClaims_citation_example', params: { text: 'Aufteilung' } },
+    ]);
+    expect(d?.value).toBe('100%');
+  });
+
+  it('sourcedClaims: a link in a price box or banner is no reference', () => {
+    const d = detail(makePage({
+      paragraphs: ['Ein Text ohne jede Zahl.'],
+      links: [link('https://www.geizhals.at/redir/x', 'Direkt zum Angebot', { context: 'Grafikkarte ab 870,37 € Direkt zum Angebot' })],
+    }), 'criterion_sourcedClaims');
+    expect(keys(d)).not.toContain('ev_sourcedClaims_inline');
+  });
+
+  it('sourcedClaims: a link without claim around it is no reference', () => {
+    const d = detail(makePage({
+      paragraphs: ['Ein Text ohne jede Zahl.'],
+      links: [link('https://www.example.org/e', 'mehr', { context: 'Eine schöne Seite.' })],
+    }), 'criterion_sourcedClaims');
+    expect(keys(d)).toContain('ev_sourcedClaims_no_citations');
+    expect(keys(d)).not.toContain('ev_sourcedClaims_inline');
+  });
+
   it('sourcedClaims: links without figures', () => {
     const d = detail(makePage({
       paragraphs: ['Ein Text ohne jede Zahl.'],
