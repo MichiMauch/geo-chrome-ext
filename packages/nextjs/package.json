@@ -1,5 +1,5 @@
 {
-  "name": "paul-geo-nextjs",
+  "name": "paul-geo-analyzer",
   "version": "4.14.4",
   "description": "AI visibility (GEO) check for the current page: an editor button for Next.js, any React app or any website",
   "type": "module",

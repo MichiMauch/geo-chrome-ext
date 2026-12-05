@@ -1,4 +1,6 @@
-# paul-geo-nextjs
+# paul-geo-analyzer
+
+> Formerly `paul-geo-nextjs`. Same API and subpaths; replace the package name in your imports.
 
 A button for the editors of a website that checks how well AI search systems (ChatGPT, Perplexity, Google AI Overviews, Claude) can read and cite the current page. A traffic light on the button shows the result at a glance. A click opens the full analysis: six categories, the criteria behind each score, recommendations, and markers on the page itself.
 
@@ -11,18 +13,18 @@ The rules are the same as in the [Paul AI GEO Analyzer](https://geo.mauch.rocks)
 ## Install
 
 ```bash
-npm install paul-geo-nextjs
+npm install paul-geo-analyzer
 ```
 
 Requires React 19. Next.js (15 or later) is optional: the package also runs in any other React app (Astro, Vite, Remix …) and, through `mountGeo()`, on any website that can load React.
 
 | Import | For |
 | --- | --- |
-| `paul-geo-nextjs/client` | Next.js: button and panel, page path from the App Router |
-| `paul-geo-nextjs` | Next.js: `geoSmartAction()` for the NodeHive toolbar |
-| `paul-geo-nextjs/react` | Any React app: the same button, page path from `window.location` |
-| `paul-geo-nextjs/mount` | Any website: `mountGeo()` and `loadGeoWhen()`, tiny until mounted |
-| `paul-geo-nextjs/server` | Bot probe route handler (standard `Request`/`Response`) |
+| `paul-geo-analyzer/client` | Next.js: button and panel, page path from the App Router |
+| `paul-geo-analyzer` | Next.js: `geoSmartAction()` for the NodeHive toolbar |
+| `paul-geo-analyzer/react` | Any React app: the same button, page path from `window.location` |
+| `paul-geo-analyzer/mount` | Any website: `mountGeo()` and `loadGeoWhen()`, tiny until mounted |
+| `paul-geo-analyzer/server` | Bot probe route handler (standard `Request`/`Response`) |
 
 ## Usage
 
@@ -32,7 +34,7 @@ Requires React 19. Next.js (15 or later) is optional: the package also runs in a
 
 ```tsx
 // components/editor-toolbar.tsx
-import { GeoAction } from 'paul-geo-nextjs/client';
+import { GeoAction } from 'paul-geo-analyzer/client';
 
 export function EditorToolbar({ locale, changed, published }) {
   return (
@@ -55,7 +57,7 @@ For the NodeHive editor toolbar, `geoSmartAction()` returns the button as a smar
 ```tsx
 // smart-actions.tsx (server component)
 import { insertAfter, SmartActionsButton } from '@nodehive/nextjs/smart-actions/server';
-import { geoSmartAction } from 'paul-geo-nextjs';
+import { geoSmartAction } from 'paul-geo-analyzer';
 
 <SmartActionsButton
   actions={(defaults) =>
@@ -76,20 +78,20 @@ The package does not depend on NodeHive. `geoSmartAction()` only builds an objec
 
 ### Without Next.js
 
-In any React app, import the button from `paul-geo-nextjs/react`. Without a toolbar to sit in, use `variant="floating"`: a labelled button at the bottom right with score and traffic light.
+In any React app, import the button from `paul-geo-analyzer/react`. Without a toolbar to sit in, use `variant="floating"`: a labelled button at the bottom right with score and traffic light.
 
 ```tsx
-import { GeoAction } from 'paul-geo-nextjs/react';
+import { GeoAction } from 'paul-geo-analyzer/react';
 
 <GeoAction editorLocale="de" variant="floating" />;
 ```
 
 The page path comes from `window.location` and follows client-side navigation (back/forward, Astro view transitions, the Navigation API). A host with its own router can pass `path`.
 
-On any other site, `paul-geo-nextjs/mount` adds the button to the page (floating by default) and returns a function that removes it:
+On any other site, `paul-geo-analyzer/mount` adds the button to the page (floating by default) and returns a function that removes it:
 
 ```ts
-import { mountGeo } from 'paul-geo-nextjs/mount';
+import { mountGeo } from 'paul-geo-analyzer/mount';
 
 const unmount = await mountGeo({ editorLocale: 'de' });
 ```
@@ -102,7 +104,7 @@ The package does not know your login, so your site decides who gets the button. 
 - **Pre-rendered or cached pages** (static HTML is the same for everyone): decide in the browser with `loadGeoWhen()`. It loads the button, React rendering and the analyzer only when your check resolves to `true`:
 
   ```ts
-  import { loadGeoWhen } from 'paul-geo-nextjs/mount';
+  import { loadGeoWhen } from 'paul-geo-analyzer/mount';
 
   // Ask the server only when a readable hint cookie says "probably an admin"
   if (document.cookie.includes('admin_hint=1')) {
@@ -120,7 +122,7 @@ The bot probe checks whether your firewall or CDN lets AI crawlers through. A br
 
 ```ts
 // app/api/geo/bot-probe/route.ts
-import { createBotProbeHandler } from 'paul-geo-nextjs/server';
+import { createBotProbeHandler } from 'paul-geo-analyzer/server';
 import { getUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -136,7 +138,7 @@ export const GET = createBotProbeHandler({
 ```ts
 // src/pages/api/geo/bot-probe.ts
 import type { APIRoute } from 'astro';
-import { createBotProbeHandler } from 'paul-geo-nextjs/server';
+import { createBotProbeHandler } from 'paul-geo-analyzer/server';
 import { isAuthenticated } from '../../../lib/admin-auth';
 
 export const prerender = false;

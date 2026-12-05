@@ -34,9 +34,9 @@ export default defineConfig({
       formats: ['es'],
     },
     rollupOptions: {
-      // paul-geo-nextjs/client: the index entry reaches the component through
+      // paul-geo-analyzer/client: the index entry reaches the component through
       // the package's own client entry, so Next keeps the 'use client' boundary
-      external: [/^react($|\/)/, /^react-dom($|\/)/, /^next($|\/)/, /^paul-geo-nextjs\//],
+      external: [/^react($|\/)/, /^react-dom($|\/)/, /^next($|\/)/, /^paul-geo-analyzer\//],
       output: {
         entryFileNames: '[name].mjs',
         chunkFileNames: 'chunks/[name]-[hash].mjs',
@@ -62,6 +62,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    alias: { 'paul-geo-nextjs/client': new URL('./src/client/index.ts', import.meta.url).pathname },
+    alias: { 'paul-geo-analyzer/client': new URL('./src/client/index.ts', import.meta.url).pathname },
   },
 });

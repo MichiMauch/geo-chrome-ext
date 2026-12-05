@@ -1,4 +1,4 @@
-// Type entries next to the bundles, so `paul-geo-nextjs` and its subpaths
+// Type entries next to the bundles, so `paul-geo-analyzer` and its subpaths
 // (`/client`, `/react`, `/mount`, `/server`) resolve their declarations.
 import { writeFileSync } from 'node:fs';
 

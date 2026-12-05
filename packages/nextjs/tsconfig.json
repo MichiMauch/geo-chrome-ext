@@ -19,7 +19,7 @@
     ],
     "noEmit": true,
     "paths": {
-      "paul-geo-nextjs/client": [
+      "paul-geo-analyzer/client": [
         "./src/client/index.ts"
       ]
     }

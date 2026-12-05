@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react';
 
-import { GeoAction, type GeoActionProps } from 'paul-geo-nextjs/client';
+import { GeoAction, type GeoActionProps } from 'paul-geo-analyzer/client';
 import { geoLabels } from './client/geo-labels';
 
-export type { GeoActionProps } from 'paul-geo-nextjs/client';
+export type { GeoActionProps } from 'paul-geo-analyzer/client';
 export type { GeoLabels } from './client/geo-labels';
 export { geoLabels };
 

@@ -9,5 +9,5 @@ const pkg = JSON.parse(readFileSync(file, 'utf8'));
 if (pkg.version !== root.version) {
   pkg.version = root.version;
   writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
-  console.log(`paul-geo-nextjs version → ${root.version}`);
+  console.log(`paul-geo-analyzer version → ${root.version}`);
 }

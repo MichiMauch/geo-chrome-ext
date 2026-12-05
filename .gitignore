@@ -27,5 +27,5 @@ store/raw/
 dist-cli/
 dist-lib/
 
-# paul-geo-nextjs build
+# paul-geo-analyzer build
 packages/nextjs/dist-css/

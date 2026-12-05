@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: buildTarget ? [] : [tailwindcss()],
   base: './',
   // Each package runs its tests with its own config: packages/nextjs needs
-  // __GEO_VERSION__ and the alias for paul-geo-nextjs/client.
+  // __GEO_VERSION__ and the alias for paul-geo-analyzer/client.
   test: {
     projects: [
       {
