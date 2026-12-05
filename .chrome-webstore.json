@@ -1,0 +1,6 @@
+{
+  "publisherId": "5953742c-6a58-4b66-9631-a18d195760ab",
+  "itemId": "eemhdjjmecfgooahgoknmolojnjmiiic",
+  "build": "npm run package",
+  "zip": "geo-analyzer-extension.zip"
+}
