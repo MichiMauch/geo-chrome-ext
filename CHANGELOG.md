@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [4.15.0] - 2026-12-05
 
 ### Added
 
@@ -9,9 +9,12 @@
 - **Reports and viewer:** `geo report site` renders a run as a site report in the extension's look, `geo report page` the extension's page report (with its viewer script inline, so bars, snippets and copy buttons work outside the extension), and `geo viewer` builds static, relatively linked pages over all runs: sites, runs with history chart, page reports and comparisons between any two runs. `geo diff --html` uses the same look. `--results` keeps the full analysis results for the page reports.
 - **Ticket plans:** `geo tickets` groups the findings into one ticket per recommendation and site, with affected pages, owner, effort, fix snippet and a dedupe marker, and with `--baseline` marks findings that disappeared as resolved.
 
-### Fixed
+### Changed
 
 - **Sources linked in the text count as references:** “Claims with sources” only counted references like “(BFE, 2024)”, “[1]” or “Source:”, so an article that links its sources right where it uses them (“Die Eawag schreibt, dass … 40 Liter …”) topped out at 50 %. An external link in a body paragraph that states a figure or attributes a statement (“laut”, “schreibt”, “according to”, “study” …) now counts as one reference per source. Links in price boxes, banners and other non-body text do not count. Links now carry the text of their paragraph (`LinkData.context`).
+
+### Fixed
+
 - **Collapsible summary boxes:** A summary in `<details><summary>Zusammenfassung</summary>…</details>` was not recognised, because only `h2`–`h6` counted as the heading of a summary box. “Key information upfront” therefore missed the box and its figures. A `<summary>` element now counts as that heading.
 
 ## [4.14.2] - 2026-10-29
