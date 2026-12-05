@@ -1,9 +1,9 @@
 {
   "name": "paul-geo-nextjs",
   "version": "4.14.2",
-  "description": "GEO analysis (AI visibility) as an editor toolbar action for Next.js CMS frontends",
+  "description": "AI visibility (GEO) check for the current page, as an editor toolbar button for Next.js sites",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "Michael Mauch",
   "repository": {
     "type": "git",
@@ -12,10 +12,13 @@
   },
   "keywords": [
     "geo",
+    "generative-engine-optimization",
     "ai-visibility",
+    "seo",
     "nextjs",
-    "nodehive",
-    "smart-actions"
+    "react",
+    "editor-toolbar",
+    "nodehive"
   ],
   "exports": {
     ".": {
@@ -33,7 +36,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "scripts": {
@@ -59,5 +63,6 @@
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
     "vitest": "^4.1.12"
-  }
+  },
+  "homepage": "https://geo.mauch.rocks"
 }
