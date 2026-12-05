@@ -672,7 +672,9 @@ const MAX_SUMMARY_ITEMS = 8;
  */
 export function extractLeadSummary(doc: Document = document): LeadSummary | undefined {
   const scope = getContentScope(doc);
-  const heading = Array.from(scope.root.querySelectorAll('h2, h3, h4, h5, h6')).find(
+  // A collapsible box (<details><summary>Zusammenfassung</summary>…) uses
+  // <summary> as its heading.
+  const heading = Array.from(scope.root.querySelectorAll('h2, h3, h4, h5, h6, details > summary')).find(
     (h) => !scope.isExcluded(h) && SUMMARY_HEADING.test(normalizeText(h.textContent))
   );
   if (!heading) return undefined;

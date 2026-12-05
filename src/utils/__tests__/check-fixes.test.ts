@@ -553,6 +553,18 @@ describe('Zusammenfassung am Anfang', () => {
     expect(extractLeadSummary(doc)?.items).toEqual(['Prices rose by 12 percent last year.']);
   });
 
+  it('erkennt eine aufklappbare Box mit <summary> als Überschrift', () => {
+    const doc = parse(`<body><main><h1>WC ohne Wasser</h1>
+      <div class="article-summary"><details open><summary>Zusammenfassung</summary>
+      <p>In der Schweiz spült jede Person täglich rund 40 Liter durchs WC.</p></details></div>
+      <p>${TEXT}</p></main></body>`);
+    expect(extractLeadSummary(doc)).toEqual({
+      heading: 'Zusammenfassung',
+      items: ['In der Schweiz spült jede Person täglich rund 40 Liter durchs WC.'],
+      paragraphsBefore: 0,
+    });
+  });
+
   it('findet nichts ohne passende Überschrift', () => {
     const doc = parse(`<body><main><h1>Seite</h1><h2>Weitere Themen</h2><ul><li>Eins</li></ul></main></body>`);
     expect(extractLeadSummary(doc)).toBeUndefined();

@@ -9,6 +9,10 @@
 - **Reports and viewer:** `geo report site` renders a run as a site report in the extension's look, `geo report page` the extension's page report (with its viewer script inline, so bars, snippets and copy buttons work outside the extension), and `geo viewer` builds static, relatively linked pages over all runs: sites, runs with history chart, page reports and comparisons between any two runs. `geo diff --html` uses the same look. `--results` keeps the full analysis results for the page reports.
 - **Ticket plans:** `geo tickets` groups the findings into one ticket per recommendation and site, with affected pages, owner, effort, fix snippet and a dedupe marker, and with `--baseline` marks findings that disappeared as resolved.
 
+### Fixed
+
+- **Collapsible summary boxes:** A summary in `<details><summary>Zusammenfassung</summary>…</details>` was not recognised, because only `h2`–`h6` counted as the heading of a summary box. “Key information upfront” therefore missed the box and its figures. A `<summary>` element now counts as that heading.
+
 ## [4.14.2] - 2026-10-29
 
 ### Changed
