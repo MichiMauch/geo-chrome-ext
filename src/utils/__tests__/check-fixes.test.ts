@@ -4,6 +4,7 @@ import {
   extractAuthorInfo,
   extractDates,
   extractLeadSummary,
+  extractLinks,
   extractParagraphs,
   extractQuestionAnswers,
   isWithinLastYear,
@@ -568,5 +569,17 @@ describe('Zusammenfassung am Anfang', () => {
   it('findet nichts ohne passende Überschrift', () => {
     const doc = parse(`<body><main><h1>Seite</h1><h2>Weitere Themen</h2><ul><li>Eins</li></ul></main></body>`);
     expect(extractLeadSummary(doc)).toBeUndefined();
+  });
+});
+
+describe('Links mit Absatz', () => {
+  it('gibt externen Links im Text ihren Absatz mit, sonst keinem', () => {
+    const doc = parse(`<body><header><a href="https://x.org/">X</a></header><main><h1>WC</h1>
+      <p>Die Eawag schreibt, dass jede Person <a href="https://www.eawag.ch/a">40 Liter</a> spült.</p>
+      <p><a href="/intern">Intern</a></p></main></body>`);
+    const links = extractLinks(doc, 'https://www.kokomo.house/tiny-house/wc');
+    expect(links.find((l) => l.href === 'https://www.eawag.ch/a')?.context).toBe('Die Eawag schreibt, dass jede Person 40 Liter spült.');
+    expect(links.find((l) => l.href === 'https://x.org/')?.context).toBeUndefined();
+    expect(links.find((l) => l.href.endsWith('/intern'))?.context).toBeUndefined();
   });
 });

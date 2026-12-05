@@ -292,6 +292,10 @@ export interface LinkData {
   // Sits in site chrome (header, nav, footer, aside, share widgets) rather
   // than in the content area.
   isNavigational?: boolean;
+  // Text of the paragraph or list item around an external content link, so
+  // a link next to a figure or an attribution ("laut Eawag") can count as a
+  // source reference. Missing in analyses stored before 4.15.
+  context?: string;
 }
 
 export interface MetaData {

@@ -415,6 +415,12 @@ export const GEO_CONFIG = {
         /^(?:Qu'est-ce que|Comment|Où|Quand|Pourquoi|Qui)(?![\p{L}])/iu,
         /^(?:Qué|Cómo|Dónde|Cuándo|Por qué|Quién)(?![\p{L}])/iu,
       ],
+      // A source link counts as a reference in the text when its paragraph
+      // states a fact (see `facts`, which covers "laut"/"according to") or
+      // attributes a statement: "Die Eawag schreibt …", "a study by …".
+      attributions: [
+        /(?<![\p{L}])(?:schreibt|schreiben|berichtet|berichten|nennt|nennen|rechnet|zeigt|zeigen|Studie|Umfrage|Bericht|Erhebung|Statistik|writes|write|reports?|states|says|study|survey|statistics|écrit|rapport|étude|enquête|informe|estudio|encuesta|informe|studio|indagine|rapporto|estudo|pesquisa|relatório)(?![\p{L}])/iu,
+      ],
       // Used with the g flag added (see AiCitationAnalyzer) — keep the u flag,
       // and no i flag on the author-year patterns: under /iu, \p{Lu} would
       // also match lowercase letters.

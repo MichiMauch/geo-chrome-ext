@@ -1067,6 +1067,9 @@ function inShareWidget(el: Element): boolean {
   return false;
 }
 
+const LINK_CONTEXT_BLOCKS = 'p, li, dd, td, blockquote, figcaption';
+const LINK_CONTEXT_MAX_CHARS = 600;
+
 export function extractLinks(doc: Document = document, baseUrl: string = window.location.href): LinkData[] {
   const links: LinkData[] = [];
   const base = new URL(baseUrl);
@@ -1097,7 +1100,11 @@ export function extractLinks(doc: Document = document, baseUrl: string = window.
 
     // Resolved URL, so protocol-relative and <base>-relative links parse
     // the same way everywhere downstream (source filter, dedup).
-    links.push({ href: url.href, text, isExternal, isNavigational });
+    // Only external content links keep their paragraph: those are the ones
+    // that can back a claim, and the text stays out of every other link.
+    const block = isExternal && !isNavigational ? a.closest(LINK_CONTEXT_BLOCKS) : null;
+    const context = block ? readableText(block).slice(0, LINK_CONTEXT_MAX_CHARS) : '';
+    links.push({ href: url.href, text, isExternal, isNavigational, ...(context ? { context } : {}) });
   });
 
   return links;
