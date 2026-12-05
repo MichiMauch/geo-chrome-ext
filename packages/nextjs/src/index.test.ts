@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import GeoAction from './client/geo-action';
+import { GeoAction } from './client';
 import { geoSmartAction } from './index';
 
 it('builds a smart action with the title in the editor language', () => {

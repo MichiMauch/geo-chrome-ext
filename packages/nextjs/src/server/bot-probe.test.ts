@@ -94,3 +94,19 @@ it('rejects anonymous users and foreign or invalid paths', async () => {
   }
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it('passes the request to isAuthorized and refuses without a session', async () => {
+  const isAuthorized = vi.fn(async (request: Request) => request.headers.get('cookie') === 'admin_session=ok');
+  const GET = createBotProbeHandler({ origin: () => 'https://www.example.ch', isAuthorized });
+  fetchMock.mockResolvedValue(new Response('ok'));
+
+  const anonymous = await GET(new Request('https://www.example.ch/api/geo/bot-probe?path=/a'));
+  expect(anonymous.status).toBe(401);
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  const signedIn = await GET(
+    new Request('https://www.example.ch/api/geo/bot-probe?path=/a', { headers: { cookie: 'admin_session=ok' } })
+  );
+  expect(signedIn.status).toBe(200);
+  expect(isAuthorized.mock.calls[1][0]).toBeInstanceOf(Request);
+});

@@ -1,7 +1,7 @@
 {
   "name": "paul-geo-nextjs",
   "version": "4.14.3",
-  "description": "AI visibility (GEO) check for the current page, as an editor toolbar button for Next.js sites",
+  "description": "AI visibility (GEO) check for the current page: an editor button for Next.js, any React app or any website",
   "type": "module",
   "license": "MIT",
   "author": "Michael Mauch",
@@ -28,6 +28,14 @@
     "./client": {
       "types": "./dist/client.d.mts",
       "default": "./dist/client.mjs"
+    },
+    "./react": {
+      "types": "./dist/react.d.mts",
+      "default": "./dist/react.mjs"
+    },
+    "./mount": {
+      "types": "./dist/mount.d.mts",
+      "default": "./dist/mount.mjs"
     },
     "./server": {
       "types": "./dist/server.d.mts",
@@ -64,5 +72,10 @@
     "vite": "^6.4.6",
     "vitest": "^4.1.12"
   },
-  "homepage": "https://geo.mauch.rocks"
+  "homepage": "https://geo.mauch.rocks",
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
+  }
 }

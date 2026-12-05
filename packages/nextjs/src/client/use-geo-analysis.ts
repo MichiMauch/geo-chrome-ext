@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
 
+import { usePagePath } from './page-path';
 import type {
   BotAccessData,
   GEOAnalysisResult,
@@ -106,6 +106,11 @@ export type GeoAnalysisOptions = {
   signedInView?: boolean;
   /** Further host UI to leave out of the analysis (CSS selector) */
   ignoreSelector?: string;
+  /**
+   * Path of the current page from the host's router (Next.js passes
+   * usePathname()). Without it the path comes from window.location.
+   */
+  path?: string;
 };
 
 export function useGeoAnalysis({
@@ -115,11 +120,12 @@ export function useGeoAnalysis({
   probeEndpoint = DEFAULT_PROBE_ENDPOINT,
   signedInView = true,
   ignoreSelector,
+  path,
 }: GeoAnalysisOptions) {
   const exclude = ignoreSelector
     ? `${GEO_IGNORE_SELECTOR}, ${ignoreSelector}`
     : GEO_IGNORE_SELECTOR;
-  const pathname = usePathname();
+  const pathname = usePagePath(path);
   const lang: Lang = LANGS.includes(editorLocale as Lang)
     ? (editorLocale as Lang)
     : 'de';

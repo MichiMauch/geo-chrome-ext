@@ -1,6 +1,6 @@
 # paul-geo-nextjs
 
-A button for the editor toolbar of a Next.js site that checks how well AI search systems (ChatGPT, Perplexity, Google AI Overviews, Claude) can read and cite the current page. A traffic light on the button shows the result at a glance. A click opens the full analysis: six categories, the criteria behind each score, recommendations, and markers on the page itself.
+A button for the editors of a website that checks how well AI search systems (ChatGPT, Perplexity, Google AI Overviews, Claude) can read and cite the current page. A traffic light on the button shows the result at a glance. A click opens the full analysis: six categories, the criteria behind each score, recommendations, and markers on the page itself.
 
 The rules are the same as in the [Paul AI GEO Analyzer](https://geo.mauch.rocks) browser extension, and the package carries the extension's version number. A rule update is a package update.
 
@@ -14,13 +14,21 @@ The rules are the same as in the [Paul AI GEO Analyzer](https://geo.mauch.rocks)
 npm install paul-geo-nextjs
 ```
 
-Requires Next.js 15 or later and React 19.
+Requires React 19. Next.js (15 or later) is optional: the package also runs in any other React app (Astro, Vite, Remix …) and, through `mountGeo()`, on any website that can load React.
+
+| Import | For |
+| --- | --- |
+| `paul-geo-nextjs/client` | Next.js: button and panel, page path from the App Router |
+| `paul-geo-nextjs` | Next.js: `geoSmartAction()` for the NodeHive toolbar |
+| `paul-geo-nextjs/react` | Any React app: the same button, page path from `window.location` |
+| `paul-geo-nextjs/mount` | Any website: `mountGeo()` and `loadGeoWhen()`, tiny until mounted |
+| `paul-geo-nextjs/server` | Bot probe route handler (standard `Request`/`Response`) |
 
 ## Usage
 
-### Add the button
+### Add the button (Next.js)
 
-`GeoAction` is a client component. Render it wherever your editors see their tools, and only for signed-in editors:
+`GeoAction` is a client component. Render it wherever your editors see their tools, and only for signed-in editors (see [Only for owners and editors](#only-for-owners-and-editors)):
 
 ```tsx
 // components/editor-toolbar.tsx
@@ -66,6 +74,46 @@ import { geoSmartAction } from 'paul-geo-nextjs';
 
 The package does not depend on NodeHive. `geoSmartAction()` only builds an object of the shape `{ id, label, Component, props }`, so it fits any toolbar that takes actions in that form.
 
+### Without Next.js
+
+In any React app, import the button from `paul-geo-nextjs/react`. Without a toolbar to sit in, use `variant="floating"`: a labelled button at the bottom right with score and traffic light.
+
+```tsx
+import { GeoAction } from 'paul-geo-nextjs/react';
+
+<GeoAction editorLocale="de" variant="floating" />;
+```
+
+The page path comes from `window.location` and follows client-side navigation (back/forward, Astro view transitions, the Navigation API). A host with its own router can pass `path`.
+
+On any other site, `paul-geo-nextjs/mount` adds the button to the page (floating by default) and returns a function that removes it:
+
+```ts
+import { mountGeo } from 'paul-geo-nextjs/mount';
+
+const unmount = await mountGeo({ editorLocale: 'de' });
+```
+
+### Only for owners and editors
+
+The package does not know your login, so your site decides who gets the button. Visitors should download none of it and the analysis should never be part of the public HTML (crawlers would read the button's text as page content).
+
+- **Pages rendered per request** (Next.js with a session): render the button only for signed-in users, e.g. `{user && <GeoAction … />}`.
+- **Pre-rendered or cached pages** (static HTML is the same for everyone): decide in the browser with `loadGeoWhen()`. It loads the button, React rendering and the analyzer only when your check resolves to `true`:
+
+  ```ts
+  import { loadGeoWhen } from 'paul-geo-nextjs/mount';
+
+  // Ask the server only when a readable hint cookie says "probably an admin"
+  if (document.cookie.includes('admin_hint=1')) {
+    loadGeoWhen(() => fetch('/api/admin/me').then((r) => r.ok), { editorLocale: 'de' });
+  }
+  ```
+
+  Set the hint cookie at login next to your `HttpOnly` session cookie, so ordinary visitors don't even send the check request.
+
+Hiding the button is convenience, not protection: anyone could show it and would see an analysis of your public page, which is no secret. What needs protecting is the bot probe, because it makes your server request pages. It refuses every request your `isAuthorized` does not allow.
+
 ### Bot probe (optional)
 
 The bot probe checks whether your firewall or CDN lets AI crawlers through. A browser cannot send a crawler user agent, so a route on your server does it:
@@ -83,6 +131,24 @@ export const GET = createBotProbeHandler({
 });
 ```
 
+`isAuthorized` receives the request, so a site that keeps its session in a cookie can check it there. Only `true` lets the probe run; anything else answers 401. In Astro, for example:
+
+```ts
+// src/pages/api/geo/bot-probe.ts
+import type { APIRoute } from 'astro';
+import { createBotProbeHandler } from 'paul-geo-nextjs/server';
+import { isAuthenticated } from '../../../lib/admin-auth';
+
+export const prerender = false;
+
+const handler = createBotProbeHandler({
+  origin: () => 'https://www.example.com',
+  isAuthorized: (request) => isAuthenticated(request),
+});
+
+export const GET: APIRoute = ({ request }) => handler(request);
+```
+
 The route only fetches paths of your own site and only for authorized users. The four crawler requests run in parallel with a 10 s timeout. A result is reused for 60 s per path; "Analyze again" bypasses this cache.
 
 Without the route, set `probeEndpoint={null}` and the firewall check is left out.
@@ -97,6 +163,9 @@ Without the route, set `probeEndpoint={null}` and the firewall check is left out
 | `probeEndpoint` | `/api/geo/bot-probe` | Route of the bot probe; `null` turns it off |
 | `signedInView` | `true` | Read the robots directives from an anonymous request, because editors often see a `noindex` view |
 | `ignoreSelector` | – | CSS selector for more of your own UI that is not page content |
+| `variant` | `toolbar` (`floating` with `mountGeo`) | `toolbar`: round icon button for a dark toolbar; `floating`: labelled button fixed at the bottom right |
+| `path` | from the router or `window.location` | Path of the current page, for hosts with their own router |
+| `target` | new element in `<body>` | `mountGeo()` / `loadGeoWhen()` only: element to render into |
 | `id`, `label` | `geo-analysis`, localized title | `geoSmartAction()` only |
 
 `createBotProbeHandler()` also takes `timeoutMs` (default 10 000) and `cacheTtlMs` (default 60 000).
