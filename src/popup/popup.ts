@@ -14,6 +14,7 @@ import { setBadgeForTab } from '../utils/badge';
 import { initI18n, t, getDateLocale, setLang, getLang } from '../utils/i18n';
 import type { Lang } from '../utils/i18n';
 import { generateHtmlReport } from '../utils/export-html';
+import { webCheckUrl } from '../utils/web-check';
 import { renderSparkline } from '../utils/sparkline';
 import { loadCache, saveCache, clearCache } from '../utils/cache';
 import { getFixSnippet, getSnippetLanguageLabel } from '../utils/fix-snippets';
@@ -139,10 +140,15 @@ function applyI18nToDOM() {
     const key = el.getAttribute('data-i18n')!;
     el.textContent = t(key);
   });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    el.setAttribute('title', t(el.getAttribute('data-i18n-title')!));
+  });
 }
 
 // State management
 function showState(state: 'loading' | 'results' | 'error' | 'not-supported' | 'needs-click') {
+  // The online-check link belongs to a result; any other state hides it
+  if (state !== 'results') document.getElementById('web-check-link')?.classList.add('hidden');
   loadingEl.classList.add('hidden');
   resultsEl.classList.add('hidden');
   errorEl.classList.add('hidden');
@@ -789,6 +795,7 @@ async function startAnalysis() {
           historyClearEl.classList.remove('hidden');
           renderResults(cached.result);
           renderTrend(cached.result.changes ?? null);
+          updateWebCheckLink(cached.result.url);
           renderHistoryList(cached.result.url);
           updateDomainOverviewButton();
           if (!batchRunning) setBatchEnabled(true);
@@ -913,6 +920,7 @@ async function startAnalysis() {
       historyClearEl.classList.remove('hidden');
       renderHistoryList(response.result.url);
       updateDomainOverviewButton();
+      updateWebCheckLink(response.result.url);
       if (!batchRunning) setBatchEnabled(true);
     } else {
       errorMessageEl.textContent = response.error || 'Unknown error';
@@ -939,6 +947,14 @@ exportBtnEl.addEventListener('click', () => {
     chrome.tabs.create({ url: chrome.runtime.getURL('report/report.html') });
   });
 });
+
+// Online check: shown for public pages only, pointing at the analyzed address
+const webCheckLinkEl = document.getElementById('web-check-link') as HTMLAnchorElement;
+function updateWebCheckLink(pageUrl: string | null | undefined) {
+  const href = webCheckUrl(pageUrl);
+  webCheckLinkEl.classList.toggle('hidden', !href);
+  if (href) webCheckLinkEl.href = href;
+}
 
 // Domain overview: enable the button (with page count) once the current
 // domain has at least one stored analysis.

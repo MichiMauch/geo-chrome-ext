@@ -109,6 +109,14 @@ WHOLE SITES, NOT JUST PAGES
 
 ---
 
+EXTENSION OR ONLINE CHECK?
+
+The extension is the workbench: it reads the page in your tab, including pages behind a login, staging sites and content built by JavaScript, and marks every finding on the page while you work on it.
+
+For a quick look at a public page, or a result you want to send to someone, there is the online check at https://geo.mauch.rocks/check. It runs the same rules on our server, reads the page like an AI crawler and gives you a report link to share. "Check online and share" in the panel opens it for the page you are on.
+
+---
+
 THE DETAILED REPORT
 
 "Open detailed report" opens the full analysis in a new tab:
@@ -126,6 +134,7 @@ PRIVACY
 - No permanent access to your websites: the extension uses Chrome's activeTab model and only reads the tab you click it on. No "read your data on all websites" warning.
 - During an analysis, the extension only requests files from the site you are analyzing: the page itself (for the crawler view and the CDN check), robots.txt, the sitemap, llms.txt and llms-full.txt.
 - Optional anonymous usage statistics: scores and check results only, no URLs, not even hashed. A one-time notice explains them, and you can switch them off in the panel footer at any time.
+- "Check online and share" is the one exception, and only when you click it: it opens geo.mauch.rocks/check with the page address (without query parameters), and that check runs on our server.
 - No account, no sign-up, no subscription.
 
 ---

@@ -132,4 +132,10 @@ test('analysiert eine Seite im echten Chrome, inklusive Bot-Abruf und Sitemap', 
 
   // The panel shows the firewall recommendation
   await expect(panel.locator('#recommendations')).toContainText('CDN');
+
+  // A local test server is out of reach for the online check: no link, but
+  // the hint is translated (de-CH) like the rest of the panel
+  const webCheck = panel.locator('#web-check-link');
+  await expect(webCheck).toBeHidden();
+  await expect(webCheck).toHaveAttribute('title', /Öffnet diese Adresse auf geo\.mauch\.rocks\/check/);
 });

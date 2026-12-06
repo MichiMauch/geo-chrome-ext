@@ -216,6 +216,14 @@
       </svg>
       <span id="batch-label" data-i18n="ui_batchAnalyze">Analyze sitemap (max. 10)</span>
     </button>
+    <!-- Online check: a link (it opens a page), offered only for public
+         addresses; query and fragment are never passed on (web-check.ts) -->
+    <a id="web-check-link" href="https://geo.mauch.rocks/check" target="_blank" rel="noopener" data-i18n-title="ui_webCheckHint" class="hidden w-full flex items-center justify-center gap-1.5 text-xs text-[#2BA3A3] hover:text-[#33CCCC] hover:bg-[#E6FAFA] dark:hover:bg-[#2BA3A3]/10 transition-colors py-1.5 rounded-md cursor-pointer">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+      </svg>
+      <span data-i18n="ui_webCheck">Check online and share</span>
+    </a>
     <label class="mt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-500 cursor-pointer py-1 select-none">
       <input type="checkbox" id="analytics-toggle" class="accent-[#2BA3A3] cursor-pointer">
       <span data-i18n="ui_analyticsToggle">Share anonymous statistics</span>

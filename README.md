@@ -16,6 +16,7 @@ Generative Engine Optimization prepares your content for AI-powered search engin
 - **Domain Dashboard** — All analyzed pages of a domain on one page: scores, trends, last analysis, sorted worst-first; entries removable per row
 - **Score Tracking** — Per-URL history (up to 50 analyses), trend indicator, sparkline chart, smart content-hash caching
 - **HTML Report Export** — Standalone, client-ready report with explanations and fix snippets ("Save as PDF" included)
+- **Online Check Handoff** — "Check online and share" opens the page on [geo.mauch.rocks/check](https://geo.mauch.rocks/check), which runs the same rules on the server and returns a shareable report link. Offered for public addresses only; query and fragment are never passed on. The extension stays the workbench for logins, staging and pages built by JavaScript
 - **Privacy-First** — All analysis runs locally; `activeTab` model, no host permissions, no install warning, no tracking
 - **6 Languages** — German, English, French, Spanish, Portuguese, Italian (auto-detected, manually switchable)
 
