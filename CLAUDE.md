@@ -68,7 +68,7 @@ npm run build:server && PORT=3917 npm run server   # Prüfdienst für geo.mauch.
 - `lib/` macht dieselben Regeln im Browser einer beliebigen Website nutzbar.
 - `packages/nextjs/` ist das npm-Paket **`paul-geo-analyzer`** (früher `paul-geo-nextjs`, auf npm als veraltet markiert): Button und Panel für Next.js (`/client`, `geoSmartAction()`), jede React-App (`/react`), jede Website (`/mount` mit `mountGeo()` und `loadGeoWhen()`) und die Bot-Probe (`/server`). Die Regeln aus `lib/` sind eingebaut, die Paketversion folgt der Extension (`scripts/sync-version.mjs`).
 - `cli/` ist die Kommandozeile `geo` (Node, jsdom).
-- `server/` ist der Prüfdienst hinter dem Eingabefeld auf geo.mauch.rocks/check (Node, nutzt `cli/analyze.ts`, SSRF-Schutz in `server/safe-fetch.ts`, Container `Dockerfile.server`). Die Seite selbst liegt im Repo `website-paul-geo-chrome-ext` (`src/v2/Check.jsx`, Dev-Proxy `/api` auf Port 3917). Ändern sich die Regeln, muss auch der Dienst neu deployt werden.
+- `server/` ist der Prüfdienst hinter dem Eingabefeld auf geo.mauch.rocks/check (Node, nutzt `cli/analyze.ts`, SSRF-Schutz in `server/safe-fetch.ts`, Container `Dockerfile.server`). Die Seite selbst liegt im Repo `website-paul-geo-chrome-ext` (`src/v2/Check.jsx`, Dev-Proxy `/api` auf Port 3917). Ändern sich die Regeln, muss auch der Dienst neu deployt werden. Coolify-App `geo-check-service` (UUID `d4zqapbyv2eikysd7itaqw17`, Projekt Paul GEO), Domain `https://geo.mauch.rocks/api` mit Strip-Prefix; öffentliches Repo, darum kein Auto-Deploy über die GitHub-App: Deploy mit dem Skill `coolify-deploy`.
 
 Wer das Paket nutzt: das Frontend von economiesuisse (Bitbucket `NETNODEAG/frontend.economiesuisse.ch`, NodeHive-Toolbar) und kokomo.house (`~/Documents/Development/kokomo-relaunch`, Astro, Floating-Button nur für den Admin).
 
@@ -81,6 +81,8 @@ Wer das Paket nutzt: das Frontend von economiesuisse (Bitbucket `NETNODEAG/front
 | Nur Oberfläche der Extension (Popup, Panel, Report) | ✓ | – | – |
 | Analyseregeln (`src/analyzers`, `src/utils`, `src/config`) | ✓ | ✓ | ✓ |
 | Nur npm-Paket (`packages/nextjs`) | – | ✓ | ✓ |
+
+Ändern sich die Regeln, braucht auch der Prüfdienst hinter geo.mauch.rocks/check (`server/`) einen neuen Deploy.
 
 Ändern sich die Regeln, ziehen alle nach. Sonst bewerten Extension und Button dieselbe Seite unterschiedlich.
 
