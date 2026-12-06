@@ -11,14 +11,18 @@ import { recommendationMeta, generateRecommendation } from '../src/utils/recomme
 import type { GEOAnalysisResult } from '../src/types/analysis';
 import { analyzeHtml, fetchPage, installFetch, PageFetchError } from '../cli/analyze';
 import { installDomGlobals } from '../cli/dom';
+import { checkRobotsTxt, robotsPathFromUrl } from '../src/utils/dom-helpers';
 import { assertAllowedUrl, BlockedAddressError, isBlockedIp, safeFetch } from './safe-fetch';
 
-export const USER_AGENT = 'Mozilla/5.0 (compatible; PaulGEO/1.0; +https://geo.mauch.rocks/check)';
+// The token sites can address in robots.txt (`User-agent: PaulGEO`); the URL
+// explains what the crawler does and how to keep it out.
+export const ROBOTS_TOKEN = 'PaulGEO';
+export const USER_AGENT = `Mozilla/5.0 (compatible; ${ROBOTS_TOKEN}/1.0; +https://geo.mauch.rocks/bot)`;
 const CHECK_TIMEOUT_MS = 60_000;
 
 export class CheckError extends Error {
   constructor(
-    readonly code: 'invalid_url' | 'blocked' | 'unreachable' | 'http_error' | 'not_html' | 'timeout' | 'busy' | 'failed',
+    readonly code: 'invalid_url' | 'blocked' | 'robots' | 'domain_limit' | 'unreachable' | 'http_error' | 'not_html' | 'timeout' | 'busy' | 'failed',
     message: string,
     readonly httpStatus?: number
   ) {
@@ -169,6 +173,24 @@ async function preflight(url: string): Promise<void> {
   if (addresses.some((a) => isBlockedIp(a.address))) throw new BlockedAddressError();
 }
 
+/**
+ * Honors the target's robots.txt for our own token, by the same rules the
+ * analysis applies to AI crawlers (a `User-agent: *` group counts too). The
+ * fetch goes through the installed cache, so the analysis reuses the file.
+ * An unreachable robots.txt does not stop the check: a person asked for this
+ * one page, and the check itself reports the server error.
+ */
+export async function assertRobotsAllow(pageUrl: string): Promise<void> {
+  const { origin } = new URL(pageUrl);
+  const robots = await checkRobotsTxt([ROBOTS_TOKEN], origin, robotsPathFromUrl(pageUrl));
+  if (robots.exists && robots.allowedBots[ROBOTS_TOKEN] === false) {
+    throw new CheckError(
+      'robots',
+      `${new URL(pageUrl).host} asks crawlers like ours not to read this page (robots.txt). Use the Chrome extension to check it in your own browser.`
+    );
+  }
+}
+
 export interface CheckOutput {
   result: CheckResult;
   reportHtml: string;
@@ -185,7 +207,11 @@ export function runCheck(url: string): Promise<CheckOutput> {
           // Fresh caches per check: robots.txt and llms.txt may have changed since
           installFetch(USER_AGENT, safeFetch);
           await preflight(url);
+          await assertRobotsAllow(url);
           const page = await fetchPage(url);
+          // A redirect may land on another site with its own rules; that page
+          // was fetched already, but it is not analyzed or shown
+          if (new URL(page.finalUrl).origin !== new URL(url).origin) await assertRobotsAllow(page.finalUrl);
           if (!/<html|<head|<body|<!doctype html/i.test(page.html.slice(0, 5000))) {
             throw new CheckError('not_html', 'This address does not return an HTML page.');
           }

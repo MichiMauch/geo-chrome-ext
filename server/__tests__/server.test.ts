@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { createServer, type Server } from 'node:http';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { assertAllowedUrl, isBlockedIp, safeFetch } from '../safe-fetch';
-import { CheckError, normalizeUrl } from '../check';
+import { assertRobotsAllow, CheckError, normalizeUrl, USER_AGENT } from '../check';
 import { RateLimiter, TtlCache } from '../store';
 
 describe('normalizeUrl', () => {
@@ -99,5 +99,39 @@ describe('RateLimiter', () => {
     expect(limiter.retryAfterMs('ip')).toBe(1000);
     now = 1001;
     expect(limiter.take('ip')).toBe(true);
+  });
+});
+
+describe('assertRobotsAllow', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const robots = (body: string, status = 200) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status })));
+
+  it('stops when robots.txt disallows PaulGEO', async () => {
+    robots('User-agent: PaulGEO\nDisallow: /');
+    await expect(assertRobotsAllow('https://example.com/a')).rejects.toMatchObject({ code: 'robots' });
+  });
+
+  it('honors the * group and path rules', async () => {
+    robots('User-agent: *\nDisallow: /private/');
+    await expect(assertRobotsAllow('https://example.com/private/x')).rejects.toMatchObject({ code: 'robots' });
+    await expect(assertRobotsAllow('https://example.com/public')).resolves.toBeUndefined();
+  });
+
+  it('lets a specific group for PaulGEO override a blanket disallow', async () => {
+    robots('User-agent: *\nDisallow: /\n\nUser-agent: PaulGEO\nAllow: /');
+    await expect(assertRobotsAllow('https://example.com/')).resolves.toBeUndefined();
+  });
+
+  it('goes ahead without robots.txt or when it is unreachable', async () => {
+    robots('not found', 404);
+    await expect(assertRobotsAllow('https://example.com/')).resolves.toBeUndefined();
+    robots('error', 503);
+    await expect(assertRobotsAllow('https://example.com/')).resolves.toBeUndefined();
+  });
+
+  it('names the token and the explanation page in the user agent', () => {
+    expect(USER_AGENT).toContain('PaulGEO/1.0');
+    expect(USER_AGENT).toContain('https://geo.mauch.rocks/bot');
   });
 });

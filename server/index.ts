@@ -18,6 +18,8 @@ const HOUR = 60 * 60 * 1000;
 const results = new TtlCache<CheckResult>(HOUR, 500); // same URL within an hour → no new run
 const reports = new TtlCache<string>(24 * HOUR, 300);
 const limiter = new RateLimiter(Number(process.env.CHECKS_PER_HOUR ?? 20), HOUR);
+// Protects the sites being checked: fresh checks per target host and day
+const perTarget = new RateLimiter(Number(process.env.CHECKS_PER_TARGET_DAY ?? 60), 24 * HOUR);
 
 function clientIp(req: IncomingMessage): string {
   // Behind Cloudflare and Traefik; the socket address is the proxy
@@ -62,6 +64,8 @@ async function readJson(req: IncomingMessage, limit = 4096): Promise<unknown> {
 const STATUS: Record<CheckError['code'], number> = {
   invalid_url: 400,
   blocked: 400,
+  robots: 422,
+  domain_limit: 429,
   unreachable: 422,
   http_error: 422,
   not_html: 422,
@@ -82,6 +86,11 @@ async function handleCheck(req: IncomingMessage, res: ServerResponse): Promise<v
     if (!limiter.take(ip)) {
       res.setHeader('retry-after', String(Math.ceil(limiter.retryAfterMs(ip) / 1000)));
       return json(res, 429, { error: 'rate_limited', message: 'You have run a lot of checks. Please try again later.' });
+    }
+
+    const target = new URL(url).hostname.replace(/^www\./, '');
+    if (!perTarget.take(target)) {
+      return json(res, 429, { error: 'domain_limit', message: `${target} has been checked many times today. Please try again tomorrow.` });
     }
 
     const { result, reportHtml } = await runCheck(url);
