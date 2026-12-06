@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Online checks are stored:** The check service writes every check into the Postgres database of the analytics API (`online_checks`): the address, the address after redirects, score, rating, category scores and finding keys, or the error code. No IP, no page content, no report. Rows older than 12 months are deleted daily. Without `DATABASE_URL` nothing is stored. The private dashboard shows them in a new "Online-Checks" section.
+
 ## [4.14.5] - 2026-12-06
 
 ### Added

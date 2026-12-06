@@ -65,6 +65,7 @@ export interface CheckCriterion {
 }
 
 export interface CheckCategory {
+  key: string; // contentClarity, answerability, …
   name: string;
   score: number;
   maxScore: number;
@@ -100,7 +101,8 @@ export function summarize(result: GEOAnalysisResult, requestedUrl: string, repor
     maxScore: result.maxTotalScore,
     rating: { level: result.rating.level, label: result.rating.label, color: result.rating.color },
     pageType: result.pageType,
-    categories: Object.values(result.categories).map((c) => ({
+    categories: Object.entries(result.categories).map(([key, c]) => ({
+      key,
       name: c.nameKey,
       score: Math.round(c.score * 10) / 10,
       maxScore: c.maxScore,

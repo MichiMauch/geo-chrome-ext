@@ -5,6 +5,7 @@
   "description": "Runtime dependencies of the check service (dist-server/server.mjs)",
   "dependencies": {
     "jsdom": "^29.1.1",
-    "undici": "^7.27.2"
+    "undici": "^7.27.2",
+    "pg": "^8.23.1"
   }
 }

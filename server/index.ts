@@ -2,11 +2,13 @@
 //   POST /v1/check   {"url": "example.com"} → CheckResult (JSON)
 //   GET  /report/:id the full HTML report of a check, kept in memory for 24 h
 //   GET  /health
-// No database, no accounts. Visitor IPs are used in memory for the rate
-// limit only and never written anywhere.
+// No accounts. Every check is stored for the internal dashboard (server/db.ts,
+// 12 months, without the visitor's IP). Visitor IPs are used in memory for the
+// rate limit only and never written anywhere.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { CheckError, normalizeUrl, runCheck, type CheckResult } from './check';
 import { TtlCache, RateLimiter } from './store';
+import { initDb, recordCheck } from './db';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? 'https://geo.mauch.rocks,http://localhost:5173')
@@ -75,12 +77,17 @@ const STATUS: Record<CheckError['code'], number> = {
 };
 
 async function handleCheck(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  let url = '';
+  let started = 0;
   try {
     const body = (await readJson(req)) as { url?: unknown } | null;
-    const url = normalizeUrl(body?.url);
+    url = normalizeUrl(body?.url);
 
     const cached = results.get(url);
-    if (cached) return json(res, 200, { ...cached, cached: true });
+    if (cached) {
+      json(res, 200, { ...cached, cached: true });
+      return recordCheck({ url, status: 'ok', cached: true, result: cached });
+    }
 
     const ip = clientIp(req);
     if (!limiter.take(ip)) {
@@ -93,11 +100,18 @@ async function handleCheck(req: IncomingMessage, res: ServerResponse): Promise<v
       return json(res, 429, { error: 'domain_limit', message: `${target} has been checked many times today. Please try again tomorrow.` });
     }
 
+    started = Date.now();
     const { result, reportHtml } = await runCheck(url);
     results.set(url, result);
     reports.set(result.reportId, reportHtml);
     json(res, 200, { ...result, cached: false });
+    recordCheck({ url, status: 'ok', cached: false, durationMs: Date.now() - started, result });
   } catch (err) {
+    // Failed checks count too (blocked, robots.txt, unreachable …); invalid
+    // input and rate limits never reach runCheck and are not recorded
+    if (started && url && err instanceof CheckError) {
+      recordCheck({ url, status: 'error', cached: false, durationMs: Date.now() - started, errorCode: err.code });
+    }
     const e = err instanceof CheckError ? err : new CheckError('failed', 'The check failed. Please try again.');
     if (!(err instanceof CheckError)) console.error(err);
     json(res, STATUS[e.code], { error: e.code, message: e.message, ...(e.httpStatus ? { status: e.httpStatus } : {}) });
@@ -139,5 +153,6 @@ const server = createServer((req, res) => {
   json(res, 404, { error: 'not_found' });
 });
 
+initDb();
 server.requestTimeout = 90_000;
 server.listen(PORT, () => console.log(`geo check service on :${PORT}`));
