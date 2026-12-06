@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/popup/popup.html"
+        ],
+        "createdAt": "2026-12-06T08:21:04.439Z",
+        "reason": "Claude: #needs-click-icon gets its src at runtime (popup.ts:1250), not a placeholder"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/popup/popup.html"
+        ],
+        "createdAt": "2026-12-06T08:21:04.452Z",
+        "reason": "Claude: teal #33CCCC is the binding brand colour per website PRODUCT.md (Brand Commitments)"
+      }
+    ]
+  }
+}
