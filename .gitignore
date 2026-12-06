@@ -29,3 +29,4 @@ dist-lib/
 
 # paul-geo-analyzer build
 packages/nextjs/dist-css/
+dist-server/

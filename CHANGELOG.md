@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Check service for geo.mauch.rocks (`server/`):** A small Node service that runs the same analysis as the `geo` command line on any public address: `POST /v1/check` returns score, categories, every criterion and the findings; `GET /report/:id` serves the full HTML report for 24 hours. Addresses work without `https://`. It refuses private, loopback and link-local targets (checked at connect time, also after redirects and for robots.txt, llms.txt and sitemaps), allows only ports 80 and 443, caps responses at 5 MB, caches results per address for an hour, limits checks per visitor and runs one analysis at a time. No database, no accounts. Build with `npm run build:server`, container in `Dockerfile.server`.
+
 ## [4.14.4] - 2026-12-05
 
 ### Added

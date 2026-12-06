@@ -59,6 +59,7 @@ npm run build           # Extension nach dist/
 npm run package         # Extension bauen und frisches ZIP für den Chrome Web Store
 UPDATE_CORPUS=1 npx vitest run src/__corpus__/corpus.test.ts   # Korpus neu schreiben, Diff in corpus/expected/ prüfen
 cd packages/nextjs && npm run build   # npm-Paket paul-geo-analyzer
+npm run build:server && PORT=3917 npm run server   # Prüfdienst für geo.mauch.rocks/check lokal
 ```
 
 ## Architecture Overview
@@ -67,6 +68,7 @@ cd packages/nextjs && npm run build   # npm-Paket paul-geo-analyzer
 - `lib/` macht dieselben Regeln im Browser einer beliebigen Website nutzbar.
 - `packages/nextjs/` ist das npm-Paket **`paul-geo-analyzer`** (früher `paul-geo-nextjs`, auf npm als veraltet markiert): Button und Panel für Next.js (`/client`, `geoSmartAction()`), jede React-App (`/react`), jede Website (`/mount` mit `mountGeo()` und `loadGeoWhen()`) und die Bot-Probe (`/server`). Die Regeln aus `lib/` sind eingebaut, die Paketversion folgt der Extension (`scripts/sync-version.mjs`).
 - `cli/` ist die Kommandozeile `geo` (Node, jsdom).
+- `server/` ist der Prüfdienst hinter dem Eingabefeld auf geo.mauch.rocks/check (Node, nutzt `cli/analyze.ts`, SSRF-Schutz in `server/safe-fetch.ts`, Container `Dockerfile.server`). Die Seite selbst liegt im Repo `website-paul-geo-chrome-ext` (`src/v2/Check.jsx`, Dev-Proxy `/api` auf Port 3917). Ändern sich die Regeln, muss auch der Dienst neu deployt werden.
 
 Wer das Paket nutzt: das Frontend von economiesuisse (Bitbucket `NETNODEAG/frontend.economiesuisse.ch`, NodeHive-Toolbar) und kokomo.house (`~/Documents/Development/kokomo-relaunch`, Astro, Floating-Button nur für den Admin).
 

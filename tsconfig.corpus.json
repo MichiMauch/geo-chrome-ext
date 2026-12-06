@@ -13,6 +13,8 @@
     "e2e/**/*",
     "playwright.config.ts",
     "cli/**/*",
+    "server/**/*",
+    "vite.server.config.ts",
     "vite.cli.config.ts"
   ],
   "exclude": [

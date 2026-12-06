@@ -22,7 +22,9 @@
     "corpus": "vitest run src/__corpus__",
     "corpus:update": "UPDATE_CORPUS=1 vitest run src/__corpus__",
     "corpus:fetch": "node scripts/corpus-fetch.mjs",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "build:server": "vite build --config vite.server.config.ts",
+    "server": "node dist-server/server.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
@@ -36,6 +38,7 @@
     "sharp": "^0.34.5",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3",
+    "undici": "^7.30.5",
     "vite": "^6.4.1",
     "vitest": "^4.1.2"
   }

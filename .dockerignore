@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+dist
+dist-*
+videos
+test-results
+corpus/snapshots
+store
+*.zip
+.git
+.beads
+.dolt
