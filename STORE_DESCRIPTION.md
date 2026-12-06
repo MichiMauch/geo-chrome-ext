@@ -134,7 +134,7 @@ PRIVACY
 - No permanent access to your websites: the extension uses Chrome's activeTab model and only reads the tab you click it on. No "read your data on all websites" warning.
 - During an analysis, the extension only requests files from the site you are analyzing: the page itself (for the crawler view and the CDN check), robots.txt, the sitemap, llms.txt and llms-full.txt.
 - Optional anonymous usage statistics: scores and check results only, no URLs, not even hashed. A one-time notice explains them, and you can switch them off in the panel footer at any time.
-- "Check online and share" is the one exception, and only when you click it: it opens geo.mauch.rocks/check with the page address (without query parameters), and that check runs on our server.
+- "Check online and share" is the one exception, and only when you click it: it opens geo.mauch.rocks/check with the page address (without query parameters). That check runs on our server, which keeps the address and its result for 12 months for our own statistics, without your IP address.
 - No account, no sign-up, no subscription.
 
 ---
