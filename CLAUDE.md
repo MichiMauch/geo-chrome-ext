@@ -60,6 +60,7 @@ npm run package         # Extension bauen und frisches ZIP für den Chrome Web S
 UPDATE_CORPUS=1 npx vitest run src/__corpus__/corpus.test.ts   # Korpus neu schreiben, Diff in corpus/expected/ prüfen
 cd packages/nextjs && npm run build   # npm-Paket paul-geo-analyzer
 npm run build:server && PORT=3917 npm run server   # Prüfdienst für geo.mauch.rocks/check lokal
+npm run criteria:export -- ../website-paul-geo-chrome-ext/src/criteria/criteria.generated.json   # Daten der Kriterienseiten
 ```
 
 ## Architecture Overview
@@ -82,7 +83,7 @@ Wer das Paket nutzt: das Frontend von economiesuisse (Bitbucket `NETNODEAG/front
 | Analyseregeln (`src/analyzers`, `src/utils`, `src/config`) | ✓ | ✓ | ✓ |
 | Nur npm-Paket (`packages/nextjs`) | – | ✓ | ✓ |
 
-Ändern sich die Regeln, braucht auch der Prüfdienst hinter geo.mauch.rocks/check (`server/`) einen neuen Deploy.
+Ändern sich die Regeln, braucht auch der Prüfdienst hinter geo.mauch.rocks/check (`server/`) einen neuen Deploy. Ändern sich Kriterien, Gewichte oder die Texte `why_*`/`fix_*`, die Kriteriendaten neu exportieren (`npm run criteria:export`, Liste in `scripts/criteria-data.ts`) und die Website deployen; ein neues Kriterium lässt den Test `scripts/__tests__/criteria-data.test.ts` scheitern, bis es in der Liste steht.
 
 Ändern sich die Regeln, ziehen alle nach. Sonst bewerten Extension und Button dieselbe Seite unterschiedlich.
 

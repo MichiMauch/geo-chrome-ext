@@ -24,7 +24,8 @@
     "corpus:fetch": "node scripts/corpus-fetch.mjs",
     "test:e2e": "npm run build && playwright test",
     "build:server": "vite build --config vite.server.config.ts",
-    "server": "node dist-server/server.mjs"
+    "server": "node dist-server/server.mjs",
+    "criteria:export": "node scripts/export-criteria.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

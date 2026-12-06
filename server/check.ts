@@ -56,6 +56,8 @@ export function normalizeUrl(input: unknown): string {
 }
 
 export interface CheckCriterion {
+  // Untranslated id ("llmsTxt"), for the criteria pages on geo.mauch.rocks
+  id?: string;
   label: string;
   met: boolean;
   value?: string;
@@ -107,7 +109,8 @@ export function summarize(result: GEOAnalysisResult, requestedUrl: string, repor
         .map((d) => {
           const met = d.found && (!d.progress || d.progress.current >= d.progress.target);
           const value = d.value !== undefined && d.value !== '' ? String(d.value) : undefined;
-          return { label: d.criterionKey, met, ...(value ? { value } : {}), ...(!met && d.fixText ? { fix: d.fixText } : {}) };
+          const id = d.id?.replace(/^criterion_/, '');
+          return { ...(id ? { id } : {}), label: d.criterionKey, met, ...(value ? { value } : {}), ...(!met && d.fixText ? { fix: d.fixText } : {}) };
         }),
     })),
     findings: result.topRecommendations.map((key) => {
