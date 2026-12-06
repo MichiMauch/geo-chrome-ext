@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [4.14.5] - 2026-12-06
 
 ### Added
 
