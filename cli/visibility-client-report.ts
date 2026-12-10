@@ -13,7 +13,7 @@
 // shadows, dark card heads, a full stop after eyebrows and headings). Small
 // text in the accent colour uses sky-700 instead of the CI's sky-600, which
 // falls short of the 4.5:1 contrast on white and sky-50.
-import poppins from './assets/poppins-inline.css?raw';
+import poppins from './assets/poppins-inline';
 import { escapeHtml } from './html-base';
 import { MARKDOWN_CSS, renderMarkdown } from './markdown';
 import { translations } from '../src/utils/i18n';

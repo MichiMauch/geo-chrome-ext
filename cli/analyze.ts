@@ -49,7 +49,9 @@ export class PageFetchError extends Error {
 // the same for every page of an origin. Cached per URL for one process.
 const sideFileCache = new Map<string, Promise<{ status: number; headers: [string, string][]; body: string }>>();
 
-let baseFetch: typeof fetch = globalThis.fetch;
+// The fetch of the process before anything is installed.
+const nativeFetch: typeof fetch = globalThis.fetch;
+let baseFetch: typeof fetch = nativeFetch;
 let installedUa: string | null = null;
 
 /** Replaces the global fetch the extractors use with a cached, UA-setting one. */
@@ -69,6 +71,11 @@ const withUa = (init?: RequestInit): RequestInit => {
 };
 
 const cachedFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  // The analysis only reads. Anything that writes is another client in this
+  // process (an API call): it keeps the plain fetch, uncached and undressed.
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return nativeFetch(input, init);
+  if (method === 'HEAD') return baseFetch(input, withUa(init));
   const url = String(input instanceof Request ? input.url : input);
   let entry = sideFileCache.get(url);
   if (!entry) {

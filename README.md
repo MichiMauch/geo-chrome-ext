@@ -135,6 +135,20 @@ What to keep in mind:
 - **It costs money.** One answer is one request with up to three web searches, roughly 15,000 input tokens. Five questions with two runs used about 160,000 input tokens and ten searches.
 - The question is sent as written, without a system prompt and without naming the brand.
 
+## AI visibility app (`apps/visibility`)
+
+The interface for the visibility runs as a Next.js app, meant for a server and for staff only: sign-in with a Google account of one domain (`AUTH_ALLOWED_DOMAIN`), customers get the finished report and no access. It uses the measurement from `cli/` directly, shows brands, runs, answers, sources and measures, sets up a brand in a short interview, starts runs and waves with a progress display, takes the hand checks and serves the customer report and the CSV of measures.
+
+```bash
+cd apps/visibility
+npm install
+cp .env.example .env.local   # ANTHROPIC_API_KEY, optionally the Google client
+npm run dev                  # http://127.0.0.1:4180
+VISIBILITY_ENGINE=fake npm run dev   # free stand-in instead of Claude
+```
+
+Without a Google client the app answers on localhost only and refuses everything else. Runs are stored in the folder `visibility-runs/` (same layout as the command line) or, with `DATABASE_URL`, in Postgres. A run that a restart interrupts is saved with the answers it had. The page analysis runs in a child process (`dist-cli/geo.mjs`, so `npm run build:cli` first) and in production fetches through the SSRF guard of the check service. Container: `docker build -f Dockerfile.visibility .` from the repository root.
+
 ## Development
 
 ```bash

@@ -1,0 +1,328 @@
+@import 'tailwindcss';
+
+/* The look of Paul AI GEO Analyzer's reports, as a tool: light ground, slate
+   ink, and teal for what the instrument reads. Deep teal carries actions,
+   because white type on Paul teal itself does not hold. */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-ground: #f8fafc;
+  --color-surface: #ffffff;
+  --color-sunk: #f1f5f9;
+  --color-line: #e3e8ef;
+  --color-line-strong: #c9d2de;
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-quiet: #586579;
+  --color-teal: #33cccc;
+  --color-teal-mid: #2ba3a3;
+  --color-teal-deep: #0f766e;
+  --color-teal-ink: #0b5a54;
+  --color-teal-wash: #e6f8f8;
+  --color-good: #15803d;
+  --color-good-wash: #e8f6ec;
+  --color-bad: #b91c1c;
+  --color-bad-wash: #fdecec;
+  --color-warn: #a44a06;
+  --color-warn-wash: #fdf1e3;
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --shadow-panel: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 16px -8px rgb(15 23 42 / 0.08);
+  --shadow-pop: 0 12px 32px -8px rgb(15 23 42 / 0.22), 0 4px 10px -4px rgb(15 23 42 / 0.1);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    font-feature-settings: 'cv11', 'ss03';
+  }
+  ::selection {
+    background: #b9eded;
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-teal-deep);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  a {
+    color: var(--color-teal-deep);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    color: var(--color-teal-ink);
+  }
+  /* Tailwind resets buttons to the default cursor; whatever can be clicked says so. */
+  button:not(:disabled),
+  [role='button'],
+  summary,
+  select,
+  label:has(input[type='checkbox'], input[type='radio']),
+  input[type='checkbox'],
+  input[type='radio'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.012em;
+  }
+  input,
+  textarea,
+  select {
+    caret-color: var(--color-teal-deep);
+  }
+  dialog::backdrop {
+    background: rgb(15 23 42 / 0.45);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 0.95rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      color 150ms;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-sunk);
+    border-color: #aab6c6;
+    color: var(--color-ink);
+  }
+  .btn:active:not(:disabled) {
+    background: #e7edf4;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+  }
+  .btn-primary {
+    background: var(--color-teal-deep);
+    border-color: var(--color-teal-deep);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-teal-ink);
+    border-color: var(--color-teal-ink);
+    color: #fff;
+  }
+  .btn-primary:active:not(:disabled) {
+    background: #094a45;
+  }
+  .btn-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-teal-deep);
+    padding: 0 0.6rem;
+  }
+  .btn-small {
+    min-height: 2rem;
+    padding: 0 0.7rem;
+    font-size: 0.8125rem;
+  }
+  .input {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  .input::placeholder {
+    color: #64748b;
+  }
+  .input:hover {
+    border-color: #aab6c6;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-teal-deep);
+    box-shadow: 0 0 0 3px rgb(15 118 110 / 0.18);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--color-bad);
+  }
+  textarea.input {
+    line-height: 1.5;
+    resize: vertical;
+  }
+  .label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-bottom: 0.3rem;
+  }
+  .help {
+    color: var(--color-quiet);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .panel {
+    background: var(--color-surface);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .tbl th {
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    color: var(--color-quiet);
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  .tbl td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+    vertical-align: top;
+  }
+  .tbl tr:last-child td {
+    border-bottom: 0;
+  }
+  .tbl .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5;
+    background: var(--color-sunk);
+    color: var(--color-ink-2);
+    white-space: nowrap;
+  }
+  .tag-teal {
+    background: var(--color-teal-wash);
+    color: var(--color-teal-ink);
+  }
+  .tag-good {
+    background: var(--color-good-wash);
+    color: var(--color-good);
+  }
+  .tag-bad {
+    background: var(--color-bad-wash);
+    color: var(--color-bad);
+  }
+  .tag-warn {
+    background: var(--color-warn-wash);
+    color: var(--color-warn);
+  }
+  /* An assistant's answer, rendered from its Markdown. */
+  .md {
+    font-size: 0.875rem;
+    color: var(--color-ink-2);
+    max-width: 72ch;
+    overflow-wrap: break-word;
+  }
+  .md > * + * {
+    margin-top: 0.6rem;
+  }
+  .md h4 {
+    font-weight: 600;
+    color: var(--color-ink);
+    margin-top: 1rem;
+  }
+  .md ul,
+  .md ol {
+    padding-left: 1.25rem;
+  }
+  .md ul {
+    list-style: disc;
+  }
+  .md ol {
+    list-style: decimal;
+  }
+  .md li + li {
+    margin-top: 0.25rem;
+  }
+  .md code {
+    font-size: 0.92em;
+    background: var(--color-sunk);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .md table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  .md th,
+  .md td {
+    padding: 0.3rem 0.6rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .md hr {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Grid and flex children default to min-width: auto, which lets one wide table
+   or a long address widen the whole page on a phone. Wide content scrolls in
+   its own panel instead. */
+@layer base {
+  body :where(main, section, div, li, ul, ol, header, form, details) {
+    min-width: 0;
+  }
+  main :where(a, p, li, td, summary) {
+    overflow-wrap: anywhere;
+  }
+}

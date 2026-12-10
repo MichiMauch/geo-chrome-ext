@@ -644,6 +644,11 @@ async function runVisibilityCommand(argv: string[], io: Io): Promise<number> {
     if (positionals.length !== 2) throw new UsageError('geo visibility evidence <lauf.json>');
     const snapshot = readRun(positionals[1]);
     const { collectEvidence } = await import('./visibility-evidence');
+    // On a server the pages are fetched with the guards of the check service: no request reaches the own network.
+    if (process.env.GEO_SAFE_FETCH === '1') {
+      const [{ installFetch }, { safeFetch }] = await Promise.all([import('./analyze'), import('../server/safe-fetch')]);
+      installFetch(undefined, safeFetch);
+    }
     // Sorting the cited sources into kinds needs the assistant; without a key the rest still runs.
     let classify = visibilityClassifyOverride ?? undefined;
     if (!classify && !visibilityAskOverride && !values['no-judge']) {

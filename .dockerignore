@@ -10,3 +10,7 @@ store
 .git
 .beads
 .dolt
+visibility-runs
+.env*
+**/.env*
+**/.next

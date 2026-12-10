@@ -1,0 +1,24 @@
+# AI visibility app (apps/visibility). Build context: the repository root.
+#   docker build -f Dockerfile.visibility -t geo-visibility .
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY apps/visibility/package.json apps/visibility/package-lock.json apps/visibility/
+RUN cd apps/visibility && npm ci
+COPY . .
+# The page analysis runs as its own process: it needs the CLI bundle.
+RUN npm run build:cli
+RUN cd apps/visibility && npm run build
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 GEO_CLI=/app/dist-cli/geo.mjs
+COPY --from=build /app/apps/visibility/.next/standalone ./
+COPY --from=build /app/apps/visibility/.next/static ./apps/visibility/.next/static
+COPY --from=build /app/apps/visibility/public ./apps/visibility/public
+COPY --from=build /app/dist-cli ./dist-cli
+USER node
+EXPOSE 3000
+WORKDIR /app/apps/visibility
+CMD ["node", "server.js"]
