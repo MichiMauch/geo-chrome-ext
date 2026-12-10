@@ -83,6 +83,58 @@ geo viewer h out                  # static HTML over all runs: sites, runs, page
 - **Reports and viewer:** `geo report site` renders a run as a site report in the extension's look (average, categories, findings per owner with their pages, history, change since the baseline, every page), `geo report page` the extension's own page report with its viewer behaviour inline. `geo viewer <history> <out>` turns a folder of runs (`<host>/<run>/snapshot.json` and `results.json`) into static pages linked relatively, which is what the Kraftwerk app `geo` shows.
 - Unlike the extension the CLI cannot see content rendered by JavaScript; a client-rendered page scores what crawlers get. robots.txt, llms.txt and sitemaps are fetched once per origin, the firewall probe with AI-crawler User-Agents once per origin (`--no-bot-probe` to skip).
 
+## AI visibility (`geo visibility`)
+
+The page analysis says whether an AI could read and cite a page. `geo visibility` measures the other side: it puts buyer questions to an AI assistant with web search, several times each, and reads every answer for three things.
+
+- **Retrieved** — a page of the brand was among the search results
+- **Cited** — a page of the brand was given as a source
+- **Mentioned** — the answer names the brand
+
+```bash
+export ANTHROPIC_API_KEY=…        # or: node --env-file=.env.local dist-cli/geo.mjs visibility …
+geo visibility brand.json --snapshot run.json --html run.html
+geo visibility report run.json --out run.html   # report from a stored run
+geo visibility report run.json --client --previous last.json --out bericht.html   # the report for a customer
+geo visibility ui                                # the same in the browser, http://localhost:4179
+```
+
+`--client` renders the report a customer receives, in the NETNODE corporate design and printable as a PDF: the run in a few sentences, the key figures, the tracked brands side by side, every question with its state, recommendations, the most cited sources and how it was measured. The recommendations follow from where the brand drops out on the way into an answer (not found by the search, found but not cited, cited but not named every time, named only on the strength of other sites). Every sentence is derived from the run by fixed rules; no model writes in it. With `--previous` the figures show the change since that run, if both asked the same questions with the same model. In the local interface the button “Kundenbericht” opens it for the selected run. What people add on the page “Prüfen” goes into it: an assessment written by us, which statements about the brand are wrong (with the correction), a hand check of the mention kinds, and a spot check against the assistant's own app. The appendix prints with the report: every question with topic and origin, every statement and every answer verbatim.
+
+What makes a run hold up:
+
+- **Range.** Every share comes with the 95 % range it could lie in. Answers to the same question resemble each other, so the range is computed from the questions (design effect) and more questions count for more than more repetitions. A difference to the last run is called a change only when it is larger than that range.
+- **Waves.** `geo visibility wave run.json` asks the same questions again and adds the answers to the run. Answers of one afternoon share their search results; a wave on another day makes them closer to independent. Every answer keeps the time it was asked.
+- **Without search.** Each question is also asked without web search (`--recall-runs`, default 3, `0` turns it off): what the model says from its own knowledge, reported separately.
+- **Second reading.** Every answer is read once more by the model (`--no-judge` turns it off): is the name meant as the brand at all, is the brand recommended, merely mentioned or criticised, which comparable brands does the answer name that are not on the list, and which checkable statements does it make about the brand.
+- **Topics and origin.** A question can carry a `topic` and a `source` (`{ "text": "…", "topic": "Drupal", "source": "Search Console" }`). Wordings of one topic are read together; the report says where the questions come from.
+- **Pages.** `geo visibility evidence run.json` runs the page analysis on the brand's home page (are AI crawlers let in?) and, for the questions with a gap, on the brand's page the search found next to the pages cited instead. The customer report shows which criteria the cited page meets that the brand's page does not.
+- **Interview.** In the UI a brand is set up in three steps: Claude researches the name or website and proposes audiences, topics and competitors; you tick, edit or add audiences and topics; Claude writes the questions for each chosen audience. Nothing is saved before “Speichern”.
+- **Audiences.** A question can carry an audience (`"audience": "Medien"`, in the UI the fourth field of a line: `Frage | Thema | Herkunft | Zielgruppe`). The reports then show the share of answers naming and citing the brand per audience, each with its range.
+- **Own pages and kinds of source.** The reports rank the brand's pages by how many answers cite them and how many searches found them, and point out one page reachable under two addresses. `evidence` also has Claude sort the cited third-party domains into kinds (authorities, science, media, encyclopedias, associations, companies, directories, communities); the customer report shows where the citations go. Without a key only the sure rules apply (own pages, competitors, `admin.ch`, Wikipedia).
+- **Catalogue of measures.** `evidence` analyses the brand's ten most used pages. The customer report lists every recommendation with priority (P1 to P3), who does it, the effort and the pages it applies to; `geo visibility measures run.json --out massnahmen.csv` writes one row per page and measure for a spreadsheet (in the UI: “Massnahmen (CSV)”).
+
+`geo visibility ui [folder]` serves a local interface over a folder (default `visibility-runs/`): create and edit brands with their questions and competitors (on a new brand, a name or website is enough: Claude researches it and fills in spellings, domains, questions and competitors for review), start a run (model, answers with and without search) and follow its progress, add a wave to a run, have the pages checked, and see every run with its answers and the share over time; a change of model is marked in the chart. A card per run lists what it still needs to hold up, and the names the answers brought up themselves can be put on the competitor list with a click. With a pasted Search Console export, Claude builds the questions on what people really searched for. A brand is `<folder>/<brand>.json` (the config above), its runs are `<folder>/<brand>/<run>.json`. The service listens on 127.0.0.1 only, has no login and is not meant to be exposed.
+
+```json
+{
+  "brand": { "name": "Acme", "aliases": ["Acme AG"], "domains": ["acme.ch"] },
+  "competitors": [{ "name": "Globex", "domains": ["globex.ch"] }, "Initech"],
+  "country": "CH",
+  "runs": 3,
+  "prompts": ["Which agencies in Switzerland build websites with Drupal?", { "id": "support", "text": "…" }]
+}
+```
+
+The output shows the shares per question and overall, the tracked brands side by side, the most cited domains, and for every question where the brand is never named the pages cited instead — candidates for a `geo <url>` analysis. The run is stored as `geo-visibility/1` with every answer, its search queries and sources.
+
+What to keep in mind:
+
+- **Answers vary.** The same question does not return the same answer twice; read the share over several runs (`--runs`), not a single answer.
+- **API, not app.** The questions go to Claude through the API (`claude-haiku-5-5` by default, the cheapest model; `--model claude-opus-5-5` for results that count) with the web search tool. The Claude app can answer differently, and other assistants are not asked yet.
+- **It costs money.** One answer is one request with up to three web searches, roughly 15,000 input tokens. Five questions with two runs used about 160,000 input tokens and ten searches.
+- The question is sent as written, without a system prompt and without naming the brand.
+
 ## Development
 
 ```bash

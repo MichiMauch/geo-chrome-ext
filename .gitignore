@@ -30,3 +30,8 @@ dist-lib/
 # paul-geo-analyzer build
 packages/nextjs/dist-css/
 dist-server/
+
+# Local secrets (API keys for geo visibility)
+.env
+.env.*
+visibility-runs/

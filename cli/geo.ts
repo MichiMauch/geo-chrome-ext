@@ -3,6 +3,7 @@
 //   geo <url> [<url>…]          analyze pages (text, --json, --snapshot, --report)
 //   geo diff <before> <after>   compare two snapshots
 //   geo tickets <snapshot>      ticket plan, one ticket per finding and site
+//   geo visibility <config>     is a brand named and cited by an AI assistant
 //
 // Exit codes: 0 fine, 1 below --min or a regression with --fail-on-regression,
 // 2 usage or fetch error.
@@ -25,6 +26,20 @@ import { escapeHtml } from './html-base';
 import { PAGE_REPORT_SCRIPT } from './page-script';
 import { buildViewer } from './viewer';
 import { l } from './labels';
+import {
+  buildVisibilitySnapshot,
+  configOfSnapshot,
+  daysOf,
+  DEFAULT_RECALL_RUNS,
+  DEFAULT_RUNS,
+  mergeWave,
+  parseVisibilityConfig,
+  parseVisibilitySnapshot,
+  runVisibility,
+  VisibilityAbort,
+  VisibilityConfigError,
+} from './visibility';
+import { formatVisibility, generateVisibilityHtml } from './visibility-report';
 
 declare const __GEO_VERSION__: string;
 export const VERSION = typeof __GEO_VERSION__ !== 'undefined' ? __GEO_VERSION__ : 'dev';
@@ -73,6 +88,32 @@ Berichte (HTML im Look der Extension)
 Ansicht über alle Läufe
   geo viewer <history-ordner> <ziel-ordner>   statische HTML-Ansicht: Sites, Läufe, Seiten, Vergleiche
     --force                       auch vorhandene Seitenberichte und Vergleiche neu schreiben
+
+KI-Sichtbarkeit (fragt Claude mit Websuche, braucht ANTHROPIC_API_KEY, kostet pro Antwort)
+  geo visibility <konfig.json>    Fragen stellen: wird die Marke genannt, zitiert, gefunden?
+    --runs <n>                    Antworten pro Frage mit Websuche (Standard aus der Konfiguration, sonst 5)
+    --recall-runs <n>             Antworten pro Frage ohne Websuche: was das Modell von sich aus weiss (Standard 3, 0 = aus)
+    --no-judge                    ohne zweiten Durchgang (Art der Nennung, Aussagen, weitere genannte Marken)
+    --model <id>                  Modell (Standard claude-haiku-5-5, das günstigste; für Kundenberichte das Modell der App)
+    --effort low|medium|high      Denkaufwand (Standard low)
+    --max-searches <n>            Websuchen pro Antwort (Standard 3)
+    --country <CH>                Land der Suche (Standard aus der Konfiguration)
+    --concurrency <n>             gleichzeitige Anfragen (Standard 3)
+    --snapshot <datei|->          Lauf als JSON schreiben (geo-visibility/1)
+    --html <datei.html>           Bericht als HTML
+    --label <name>                Name des Laufs
+    --json                        Lauf als JSON statt Text
+  geo visibility wave <lauf.json> Dieselben Fragen an einem weiteren Tag stellen und dem Lauf anfügen
+    --runs <n> --recall-runs <n>  Antworten pro Frage in dieser Welle (Standard 5 und 3)
+    --out <datei>                 statt den Lauf zu überschreiben
+  geo visibility evidence <lauf.json>   Seitenanalyse: eigene Seiten, die stattdessen zitierten, Zugang für KI-Crawler; ordnet die zitierten Quellen ein
+  geo visibility measures <lauf.json>   Massnahmenkatalog als CSV (eine Zeile pro Seite und Massnahme), nach evidence
+  geo visibility report <lauf.json> --out <datei.html|->   Bericht aus einem gespeicherten Lauf
+    --client                      Kundenbericht im NETNODE-Design: Einordnung, Empfehlungen, Methodik, druckbar als PDF
+    --previous <lauf.json>        Lauf davor; zeigt im Kundenbericht die Veränderung (gleiche Fragen, gleiches Modell)
+  geo visibility ui [ordner]      Oberfläche im Browser: Marken anlegen, Läufe starten, Verlauf ansehen
+    --port <n>                    Port (Standard 4179); der Dienst hört nur auf 127.0.0.1
+                                  Ordner (Standard visibility-runs): <marke>.json und <marke>/<lauf>.json
 
 Tickets
   geo tickets <schnappschuss.json>
@@ -130,9 +171,10 @@ export async function main(argv: string[], io: Io = defaultIo): Promise<number> 
     if (argv[0] === 'tickets') return runTickets(argv.slice(1), io);
     if (argv[0] === 'report') return runReport(argv.slice(1), io);
     if (argv[0] === 'viewer') return runViewer(argv.slice(1), io);
+    if (argv[0] === 'visibility') return await runVisibilityCommand(argv.slice(1), io);
     return await runAnalyze(argv[0] === 'analyze' ? argv.slice(1) : argv, io);
   } catch (err) {
-    if (err instanceof UsageError || (err instanceof TypeError && 'code' in err)) {
+    if (err instanceof UsageError || err instanceof VisibilityConfigError || err instanceof VisibilityAbort || (err instanceof TypeError && 'code' in err)) {
       io.err(red(err.message));
       return 2;
     }
@@ -453,4 +495,216 @@ function runViewer(argv: string[], io: Io): number {
   const stats = buildViewer(positionals[0], positionals[1], (result, nav) => standalonePageReport(result, nav), { force: values.force });
   io.out(`${stats.sites} Sites, ${stats.runs} Läufe, ${stats.written} Dateien geschrieben → ${join(positionals[1], 'index.html')}`);
   return 0;
+}
+
+function intOption(value: string | undefined, name: string, min: number, max: number, fallback: number): number {
+  if (value === undefined) return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < min || n > max) throw new UsageError(`--${name}: ganze Zahl von ${min} bis ${max}`);
+  return n;
+}
+
+async function runVisibilityCommand(argv: string[], io: Io): Promise<number> {
+  setLang('de'); // the report is German only for now; dates follow it
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      runs: { type: 'string' },
+      'recall-runs': { type: 'string' },
+      'no-judge': { type: 'boolean' },
+      model: { type: 'string' },
+      effort: { type: 'string' },
+      'max-searches': { type: 'string' },
+      country: { type: 'string' },
+      concurrency: { type: 'string' },
+      snapshot: { type: 'string' },
+      html: { type: 'string' },
+      out: { type: 'string' },
+      label: { type: 'string' },
+      json: { type: 'boolean' },
+      port: { type: 'string' },
+      client: { type: 'boolean' },
+      previous: { type: 'string' },
+    },
+  });
+
+  const readRun = (path: string) => {
+    let content: string;
+    try {
+      content = readFileSync(path, 'utf8');
+    } catch {
+      throw new UsageError(`${path}: nicht gefunden`);
+    }
+    return parseVisibilitySnapshot(content, path);
+  };
+  const needKey = () => {
+    if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) throw new Error('ANTHROPIC_API_KEY ist nicht gesetzt; mit dem Schlüssel neu starten');
+  };
+  /** The assistant and the judge for a run; tests replace both. */
+  const engineFor = async (model: string | undefined, country: string | undefined) => {
+    const { createAsk, createJudge, DEFAULT_MODEL, EFFORTS, SEARCH_TOOL } = await import('./visibility-ask');
+    const effort = (values.effort ?? 'low') as (typeof EFFORTS)[number];
+    if (!EFFORTS.includes(effort)) throw new UsageError(`--effort: ${EFFORTS.join(', ')}`);
+    const used = model ?? values.model ?? DEFAULT_MODEL;
+    const maxSearches = intOption(values['max-searches'], 'max-searches', 1, 10, 3);
+    const engine = { provider: visibilityAskOverride ? 'test' : 'anthropic', model: used, tool: SEARCH_TOOL, effort, country };
+    if (visibilityAskOverride) return { ask: visibilityAskOverride, judge: visibilityJudgeOverride ?? undefined, engine };
+    needKey();
+    return { ask: createAsk({ model: used, effort, maxSearches, country }), judge: values['no-judge'] ? undefined : createJudge({ model: used }), engine };
+  };
+  const progress = (prompt: { id: string }, answer: { run: number; error?: string; recall?: true; brandRank?: number | null }, done: number, total: number) => {
+    const state = answer.error ? red(`Fehler: ${answer.error}`) : answer.brandRank != null ? 'genannt' : 'nicht genannt';
+    io.err(`[${done}/${total}] ${prompt.id} ${answer.recall ? 'ohne Suche' : 'Lauf'} ${answer.run}: ${state}`);
+  };
+
+  if (positionals[0] === 'ui') {
+    if (positionals.length > 2) throw new UsageError('geo visibility ui [ordner]');
+    const dir = positionals[1] ?? 'visibility-runs';
+    const port = intOption(values.port, 'port', 1024, 65535, 4179);
+    const { createAsk, createClassify, createJudge, createQuestions, createSuggest, DEFAULT_MODEL, EFFORTS, MODELS, SEARCH_TOOL } = await import('./visibility-ask');
+    const { createUiServer } = await import('./visibility-ui');
+    const effort = (values.effort ?? 'low') as (typeof EFFORTS)[number];
+    if (!EFFORTS.includes(effort)) throw new UsageError(`--effort: ${EFFORTS.join(', ')}`);
+    const model = values.model ?? DEFAULT_MODEL;
+    const maxSearches = intOption(values['max-searches'], 'max-searches', 1, 10, 3);
+    const server = createUiServer({
+      dir,
+      analyzerVersion: VERSION,
+      models: MODELS.some((m) => m.id === model) ? MODELS : [{ id: model, label: model }, ...MODELS],
+      defaultModel: model,
+      checkPage: visibilityCheckOverride ?? undefined,
+      makeClassify: (used) => {
+        if (visibilityClassifyOverride) return visibilityClassifyOverride;
+        if (visibilityAskOverride || values['no-judge'] || !(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)) return undefined;
+        return createClassify({ model: used });
+      },
+      makeSuggest: () => {
+        needKey();
+        return createSuggest({ model, effort });
+      },
+      makeQuestions: () => {
+        needKey();
+        return createQuestions({ model, effort });
+      },
+      makeAsk: (config, chosen) => {
+        const id = chosen ?? model;
+        const engine = { provider: 'anthropic', model: id, tool: SEARCH_TOOL, effort, country: config.country };
+        if (visibilityAskOverride) return { ask: visibilityAskOverride, judge: visibilityJudgeOverride ?? undefined, engine: { ...engine, provider: 'test' } };
+        needKey();
+        return { ask: createAsk({ model: id, effort, maxSearches, country: config.country }), judge: values['no-judge'] ? undefined : createJudge({ model: id }), engine };
+      },
+    });
+    return await new Promise<number>((resolve, reject) => {
+      server.once('error', (err: NodeJS.ErrnoException) => (err.code === 'EADDRINUSE' ? reject(new UsageError(`Port ${port} ist belegt (--port <n>)`)) : reject(err)));
+      server.listen(port, '127.0.0.1', () => io.out(`KI-Sichtbarkeit: http://localhost:${port}  (Ordner ${dir}, beenden mit Ctrl+C)`));
+      process.once('SIGINT', () => server.close(() => resolve(0)));
+    });
+  }
+
+  if (positionals[0] === 'report') {
+    if (positionals.length !== 2) throw new UsageError('geo visibility report <lauf.json>');
+    const snapshot = readRun(positionals[1]);
+    if (values.client) {
+      const previous = values.previous ? readRun(values.previous) : undefined;
+      const { generateClientReport } = await import('./visibility-client-report');
+      writeOut(values.out ?? '-', generateClientReport(snapshot, { previous }), io);
+      return 0;
+    }
+    writeOut(values.out ?? '-', generateVisibilityHtml(snapshot), io);
+    return 0;
+  }
+
+  // A wave: the same questions again on another day, added to the run.
+  if (positionals[0] === 'wave') {
+    if (positionals.length !== 2) throw new UsageError('geo visibility wave <lauf.json>');
+    const snapshot = readRun(positionals[1]);
+    const base = configOfSnapshot(snapshot);
+    const config = { ...base, runs: intOption(values.runs, 'runs', 1, 20, DEFAULT_RUNS), recallRuns: intOption(values['recall-runs'], 'recall-runs', 0, 20, base.recallRuns ? DEFAULT_RECALL_RUNS : 0) };
+    const { ask, judge } = await engineFor(snapshot.engine.model, snapshot.engine.country);
+    const wave = await runVisibility({
+      config,
+      ask,
+      judge,
+      concurrency: intOption(values.concurrency, 'concurrency', 1, 8, 3),
+      existing: (id, mode) => {
+        const prompt = snapshot.prompts.find((p) => p.id === id);
+        return (mode === 'recall' ? prompt?.recall?.answers.length : prompt?.answers.length) ?? 0;
+      },
+      onAnswer: progress,
+    });
+    const merged = mergeWave(snapshot, wave);
+    writeOut(values.out ?? positionals[1], JSON.stringify(merged, null, 2), io);
+    io.err(`${merged.summary.answers} Antworten an ${daysOf(merged).length} Tagen`);
+    return 0;
+  }
+
+  // Evidence: the page analysis on the brand's pages and the pages cited instead.
+  if (positionals[0] === 'evidence') {
+    if (positionals.length !== 2) throw new UsageError('geo visibility evidence <lauf.json>');
+    const snapshot = readRun(positionals[1]);
+    const { collectEvidence } = await import('./visibility-evidence');
+    // Sorting the cited sources into kinds needs the assistant; without a key the rest still runs.
+    let classify = visibilityClassifyOverride ?? undefined;
+    if (!classify && !visibilityAskOverride && !values['no-judge']) {
+      if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) classify = (await import('./visibility-ask')).createClassify({ model: values.model ?? snapshot.engine.model });
+      else io.err('Ohne ANTHROPIC_API_KEY werden die zitierten Quellen nicht eingeordnet.');
+    }
+    const evidence = await collectEvidence(snapshot, { check: visibilityCheckOverride ?? undefined, classify, onPage: (url, done, total) => io.err(`[${done}/${total}] ${url}`) });
+    writeOut(values.out ?? positionals[1], JSON.stringify({ ...snapshot, evidence }, null, 2), io);
+    return 0;
+  }
+
+  if (positionals[0] === 'measures') {
+    if (positionals.length !== 2) throw new UsageError('geo visibility measures <lauf.json>');
+    const snapshot = readRun(positionals[1]);
+    if (!snapshot.evidence?.pages) throw new UsageError('Der Lauf hat noch keine Seitenanalyse: zuerst geo visibility evidence <lauf.json>');
+    const { measuresCsv } = await import('./visibility-evidence');
+    writeOut(values.out ?? '-', measuresCsv(snapshot), io);
+    return 0;
+  }
+
+  if (positionals.length !== 1) throw new UsageError('geo visibility <konfig.json>');
+  let content: string;
+  try {
+    content = readFileSync(positionals[0], 'utf8');
+  } catch {
+    throw new UsageError(`${positionals[0]}: nicht gefunden`);
+  }
+  const config = parseVisibilityConfig(content, positionals[0]);
+  config.runs = intOption(values.runs, 'runs', 1, 20, config.runs);
+  config.recallRuns = intOption(values['recall-runs'], 'recall-runs', 0, 20, config.recallRuns);
+  if (values.country) {
+    if (!/^[a-z]{2}$/i.test(values.country)) throw new UsageError('--country: ISO-Code mit zwei Buchstaben, z.B. CH');
+    config.country = values.country.toUpperCase();
+  }
+
+  // The SDK is loaded here, so every other command runs without it.
+  const { ask, judge, engine } = await engineFor(undefined, config.country);
+  const quiet = values.json || values.snapshot === '-';
+  const { answers, recall, usage } = await runVisibility({ config, ask, judge, concurrency: intOption(values.concurrency, 'concurrency', 1, 8, 3), onAnswer: progress });
+  const snapshot = buildVisibilitySnapshot({ config, answers, recall, usage, engine: { ...engine, provider: 'anthropic' }, analyzerVersion: VERSION, label: values.label });
+
+  if (values.snapshot) writeOut(values.snapshot, JSON.stringify(snapshot, null, 2), io);
+  if (values.html) writeFileSync(values.html, generateVisibilityHtml(snapshot));
+  if (values.json) io.out(JSON.stringify(snapshot, null, 2));
+  else if (!quiet) io.out(formatVisibility(snapshot));
+  return snapshot.summary.answers === 0 ? 2 : 0;
+}
+
+let visibilityAskOverride: import('./visibility').Ask | null = null;
+let visibilityJudgeOverride: import('./visibility').Judge | null = null;
+let visibilityCheckOverride: import('./visibility-evidence').CheckPage | null = null;
+let visibilityClassifyOverride: import('./visibility').Classify | null = null;
+/** Tests replace the assistant; null restores the real one. */
+export function setVisibilityAsk(
+  ask: import('./visibility').Ask | null,
+  judge: import('./visibility').Judge | null = null,
+  check: import('./visibility-evidence').CheckPage | null = null,
+  classify: import('./visibility').Classify | null = null
+): void {
+  visibilityClassifyOverride = classify;
+  visibilityAskOverride = ask;
+  visibilityJudgeOverride = judge;
+  visibilityCheckOverride = check;
 }

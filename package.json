@@ -28,6 +28,7 @@
     "criteria:export": "node scripts/export-criteria.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.1.18",
     "@types/chrome": "^0.1.32",

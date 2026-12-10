@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-06T08:21:04.452Z",
         "reason": "Claude: teal #33CCCC is the binding brand colour per website PRODUCT.md (Brand Commitments)"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "visibility-runs/netnode-kundenbericht.html"
+        ],
+        "createdAt": "2026-12-09T20:17:28.000Z",
+        "reason": "Sanctioned exception: user asked for the NETNODE corporate design; the CI (company presentation) prescribes an uppercase eyebrow above every heading"
       }
     ]
   }
