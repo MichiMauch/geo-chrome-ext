@@ -16,6 +16,10 @@
 
 - **Online checks are stored:** The check service writes every check into the Postgres database of the analytics API (`online_checks`): the address, the address after redirects, score, rating, category scores and finding keys, or the error code. No IP, no page content, no report. Rows older than 12 months are deleted daily. Without `DATABASE_URL` nothing is stored. The private dashboard shows them in a new "Online-Checks" section.
 
+### Changed
+
+- **AI visibility app, brand form:** Audiences and questions are shown once. While the interview runs, the lists in the form below are hidden; they appear with the result once Claude has written the questions, or after “Ohne Interview: Zielgruppen und Fragen von Hand eintragen”. When editing a brand, opening the interview hides the lists until it is closed or done.
+
 ### Fixed
 
 - **Fetch cache of the command line cached POST requests:** After a page analysis in the same process, every request went through the analysis cache keyed by address, so a second API call to the same endpoint got the first answer. Only GET requests are cached now.

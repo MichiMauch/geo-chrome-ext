@@ -94,6 +94,10 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
   const [audiencePicks, setAudiencePicks] = useState<Pick[]>([]);
   const [topicPicks, setTopicPicks] = useState<Pick[]>([]);
   const [written, setWritten] = useState(0);
+  // Audiences and questions appear once: in the interview while it runs,
+  // in the form once it has delivered or when someone fills them in by hand.
+  const [interviewOpen, setInterviewOpen] = useState(slug === null);
+  const [byHand, setByHand] = useState(false);
 
   useEffect(() => {
     if (!dirty) return;
@@ -160,7 +164,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!form.prompts.some((p) => p.text.trim())) return toast('Die Marke braucht mindestens eine Frage.', true);
+    if (!form.prompts.some((p) => p.text.trim())) return toast(showLists ? 'Die Marke braucht mindestens eine Frage.' : 'Die Marke braucht mindestens eine Frage. Zuerst das Interview abschliessen oder die Fragen von Hand eintragen.', true);
     setSaving(true);
     const result = await saveBrand(slug, {
       name: form.name,
@@ -183,6 +187,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
 
   const audienceNames = form.audiences.map((a) => a.name.trim()).filter(Boolean);
   const busy = stage === 'researching' || stage === 'writing';
+  const showLists = byHand || stage === 'done' || !interviewOpen;
 
   const interview = (
     <section aria-labelledby="h-interview" className="panel p-5 sm:p-6">
@@ -227,6 +232,11 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
             <textarea id="iv-queries" className="input mt-2 min-h-24" placeholder={'drupal agentur schweiz\nheadless cms kosten'} value={queries} onChange={(e) => setQueries(e.target.value)} disabled={busy} />
             <p className="help mt-1">Eine pro Zeile, oder den Export einfügen. Die Fragen stützen sich dann auf das, was Leute wirklich suchen, und sind im Bericht so ausgewiesen.</p>
           </details>
+          {!slug && !byHand && (
+            <button type="button" className="btn btn-quiet btn-small w-fit" disabled={busy} onClick={() => setByHand(true)}>
+              Ohne Interview: Zielgruppen und Fragen von Hand eintragen
+            </button>
+          )}
         </form>
       )}
 
@@ -268,10 +278,12 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
   return (
     <div className="grid gap-8 pb-24">
       {slug ? (
-        <details className="group">
-          <summary className="btn w-fit list-none [&::-webkit-details-marker]:hidden">Fragen im Interview neu erarbeiten</summary>
-          <div className="mt-4">{interview}</div>
-        </details>
+        <div>
+          <button type="button" className="btn w-fit" aria-expanded={interviewOpen} disabled={busy} onClick={() => setInterviewOpen((open) => !open)}>
+            {interviewOpen ? 'Interview schliessen' : 'Fragen im Interview neu erarbeiten'}
+          </button>
+          {interviewOpen && <div className="mt-4">{interview}</div>}
+        </div>
       ) : (
         interview
       )}
@@ -314,63 +326,67 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           </div>
         </section>
 
-        <section aria-labelledby="h-aud">
-          <h2 id="h-aud" className="text-lg font-bold">
-            Zielgruppen
-          </h2>
-          <p className="help max-w-[70ch]">Wen die Marke erreichen will. Der Bericht zeigt die Sichtbarkeit pro Zielgruppe; die Beschreibung steht im Bericht.</p>
-          <ul className="mt-3 grid max-w-4xl gap-2">
-            {form.audiences.map((a, i) => (
-              <li key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,14rem)_1fr_auto]">
-                <input className="input font-semibold" aria-label="Name der Zielgruppe" placeholder="Medien" maxLength={60} value={a.name} onChange={(e) => setAudience(i, { name: e.target.value })} />
-                <input className="input col-start-1 row-start-2 sm:col-start-2 sm:row-start-1" aria-label="Beschreibung der Zielgruppe" placeholder="Journalistinnen, die unter Zeitdruck belegbare Zahlen suchen" maxLength={240} value={a.description} onChange={(e) => setAudience(i, { description: e.target.value })} />
-                <RemoveButton label={`Zielgruppe ${a.name || i + 1} entfernen`} onClick={() => change({ audiences: form.audiences.filter((_, at) => at !== i) })} />
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="btn btn-small mt-2" onClick={() => change({ audiences: [...form.audiences, { name: '', description: '' }] })}>
-            <PlusIcon /> Zielgruppe hinzufügen
-          </button>
-        </section>
+        {showLists && (
+          <>
+            <section aria-labelledby="h-aud">
+              <h2 id="h-aud" className="text-lg font-bold">
+                Zielgruppen
+              </h2>
+              <p className="help max-w-[70ch]">Wen die Marke erreichen will. Der Bericht zeigt die Sichtbarkeit pro Zielgruppe; die Beschreibung steht im Bericht.</p>
+              <ul className="mt-3 grid max-w-4xl gap-2">
+                {form.audiences.map((a, i) => (
+                  <li key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,14rem)_1fr_auto]">
+                    <input className="input font-semibold" aria-label="Name der Zielgruppe" placeholder="Medien" maxLength={60} value={a.name} onChange={(e) => setAudience(i, { name: e.target.value })} />
+                    <input className="input col-start-1 row-start-2 sm:col-start-2 sm:row-start-1" aria-label="Beschreibung der Zielgruppe" placeholder="Journalistinnen, die unter Zeitdruck belegbare Zahlen suchen" maxLength={240} value={a.description} onChange={(e) => setAudience(i, { description: e.target.value })} />
+                    <RemoveButton label={`Zielgruppe ${a.name || i + 1} entfernen`} onClick={() => change({ audiences: form.audiences.filter((_, at) => at !== i) })} />
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="btn btn-small mt-2" onClick={() => change({ audiences: [...form.audiences, { name: '', description: '' }] })}>
+                <PlusIcon /> Zielgruppe hinzufügen
+              </button>
+            </section>
 
-        <section aria-labelledby="h-q">
-          <h2 id="h-q" className="text-lg font-bold">
-            Fragen <span className="num font-normal text-quiet">{form.prompts.filter((p) => p.text.trim()).length}</span>
-          </h2>
-          <p className="help max-w-[75ch]">
-            So, wie eine Kundin sie einem KI-Assistenten stellen würde, ohne die Marke zu nennen. Zwei bis drei Formulierungen pro Thema zeigen, ob ein Ergebnis hält. Ab zehn Fragen trägt das Ergebnis.
-          </p>
-          <ul className="mt-3 grid gap-2.5">
-            {form.prompts.map((p, i) => (
-              <li key={i} className="panel grid grid-cols-[1fr_auto] gap-x-2 gap-y-2 p-3">
-                <div className="grid gap-2">
-                  <textarea className="input min-h-[2.75rem] font-medium" rows={1} aria-label={`Frage ${i + 1}`} placeholder="Welche Agenturen in der Schweiz bauen Websites mit Drupal?" value={p.text} onChange={(e) => setQuestion(i, { text: e.target.value })} />
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <input className="input" aria-label={`Thema der Frage ${i + 1}`} placeholder="Thema" maxLength={60} value={p.topic} onChange={(e) => setQuestion(i, { topic: e.target.value })} />
-                    <select className="input" aria-label={`Zielgruppe der Frage ${i + 1}`} value={p.audience} onChange={(e) => setQuestion(i, { audience: e.target.value })}>
-                      <option value="">Keine Zielgruppe</option>
-                      {[...new Set([...audienceNames, ...(p.audience ? [p.audience] : [])])].map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                    <input className="input" aria-label={`Herkunft der Frage ${i + 1}`} placeholder="Herkunft, z. B. Search Console" maxLength={60} list="sources" value={p.source} onChange={(e) => setQuestion(i, { source: e.target.value })} />
-                  </div>
-                </div>
-                <RemoveButton label={`Frage ${i + 1} entfernen`} onClick={() => change({ prompts: form.prompts.filter((_, at) => at !== i) })} />
-              </li>
-            ))}
-          </ul>
-          <datalist id="sources">
-            {['Search Console', 'Kundenanfrage', 'Site-Suche', 'Recherche'].map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-          <button type="button" className="btn btn-small mt-2.5" onClick={() => change({ prompts: [...form.prompts, { text: '', topic: '', source: '', audience: '' }] })}>
-            <PlusIcon /> Frage hinzufügen
-          </button>
-        </section>
+            <section aria-labelledby="h-q">
+              <h2 id="h-q" className="text-lg font-bold">
+                Fragen <span className="num font-normal text-quiet">{form.prompts.filter((p) => p.text.trim()).length}</span>
+              </h2>
+              <p className="help max-w-[75ch]">
+                So, wie eine Kundin sie einem KI-Assistenten stellen würde, ohne die Marke zu nennen. Zwei bis drei Formulierungen pro Thema zeigen, ob ein Ergebnis hält. Ab zehn Fragen trägt das Ergebnis.
+              </p>
+              <ul className="mt-3 grid gap-2.5">
+                {form.prompts.map((p, i) => (
+                  <li key={i} className="panel grid grid-cols-[1fr_auto] gap-x-2 gap-y-2 p-3">
+                    <div className="grid gap-2">
+                      <textarea className="input min-h-[2.75rem] font-medium" rows={1} aria-label={`Frage ${i + 1}`} placeholder="Welche Agenturen in der Schweiz bauen Websites mit Drupal?" value={p.text} onChange={(e) => setQuestion(i, { text: e.target.value })} />
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <input className="input" aria-label={`Thema der Frage ${i + 1}`} placeholder="Thema" maxLength={60} value={p.topic} onChange={(e) => setQuestion(i, { topic: e.target.value })} />
+                        <select className="input" aria-label={`Zielgruppe der Frage ${i + 1}`} value={p.audience} onChange={(e) => setQuestion(i, { audience: e.target.value })}>
+                          <option value="">Keine Zielgruppe</option>
+                          {[...new Set([...audienceNames, ...(p.audience ? [p.audience] : [])])].map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                        <input className="input" aria-label={`Herkunft der Frage ${i + 1}`} placeholder="Herkunft, z. B. Search Console" maxLength={60} list="sources" value={p.source} onChange={(e) => setQuestion(i, { source: e.target.value })} />
+                      </div>
+                    </div>
+                    <RemoveButton label={`Frage ${i + 1} entfernen`} onClick={() => change({ prompts: form.prompts.filter((_, at) => at !== i) })} />
+                  </li>
+                ))}
+              </ul>
+              <datalist id="sources">
+                {['Search Console', 'Kundenanfrage', 'Site-Suche', 'Recherche'].map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+              <button type="button" className="btn btn-small mt-2.5" onClick={() => change({ prompts: [...form.prompts, { text: '', topic: '', source: '', audience: '' }] })}>
+                <PlusIcon /> Frage hinzufügen
+              </button>
+            </section>
+          </>
+        )}
 
         <section aria-labelledby="h-comp">
           <h2 id="h-comp" className="text-lg font-bold">
