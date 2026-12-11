@@ -30,7 +30,7 @@ export default async function Brands() {
         </p>
         <ol className="mt-7 grid gap-5">
           {[
-            ['Marke anlegen', 'Name oder Website genügt. Claude recherchiert die Marke und schlägt Zielgruppen, Themen und Mitbewerber vor; du wählst aus, Claude schreibt die Fragen.'],
+            ['Marke anlegen', 'Name oder Website genügt. Claude recherchiert die Marke, schlägt Zielgruppen, Themen und Mitbewerber vor und schreibt die Fragen; du prüfst und passt an.'],
             ['Messen lassen', 'Ein Lauf stellt jede Frage mehrmals. Er dauert einige Minuten und kostet pro Antwort; vor dem Start steht, wie viele Anfragen es sind.'],
             ['Prüfen und Bericht abgeben', 'Die App zeigt, was dem Lauf noch fehlt, damit der Bericht hält. Danach öffnest du den Kundenbericht und speicherst ihn als PDF.'],
           ].map(([title, text], i) => (

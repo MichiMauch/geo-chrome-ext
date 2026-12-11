@@ -19,6 +19,7 @@
 ### Changed
 
 - **AI visibility app, brand form:** Audiences and questions are shown once. While the interview runs, the lists in the form below are hidden; they appear with the result once Claude has written the questions, or after “Ohne Interview: Zielgruppen und Fragen von Hand eintragen”. When editing a brand, opening the interview hides the lists until it is closed or done.
+- **AI visibility app, interview in one go:** After the research Claude writes the questions at once, for the first three proposed audiences and all proposed topics. Choosing other audiences or topics and writing the questions again is offered afterwards (“Andere Zielgruppen oder Themen wählen”).
 
 ### Fixed
 

@@ -98,6 +98,8 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
   // in the form once it has delivered or when someone fills them in by hand.
   const [interviewOpen, setInterviewOpen] = useState(slug === null);
   const [byHand, setByHand] = useState(false);
+  // True while the questions are written straight after the research, with the proposed selection.
+  const [auto, setAuto] = useState(false);
 
   useEffect(() => {
     if (!dirty) return;
@@ -124,33 +126,39 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
       return toast(result.error, true);
     }
     const s = result.suggestion;
+    const brand = { name: form.name || s.name, aliases: form.aliases || s.aliases.join(', '), domains: form.domains || s.domains.join(', '), country: form.country || s.country };
     change({
-      name: form.name || s.name,
-      aliases: form.aliases || s.aliases.join(', '),
-      domains: form.domains || s.domains.join(', '),
-      country: form.country || s.country,
+      ...brand,
       competitors: form.competitors.length ? form.competitors : s.competitors.map((c) => ({ name: c.name, domains: c.domains.join(', '), aliases: c.aliases.join(', ') })),
     });
     setSummary(s.summary);
-    setAudiencePicks(s.audiences.map((a, i) => ({ ...a, on: i < 3 })));
+    const audiences = s.audiences.map((a, i) => ({ ...a, on: i < 3 }));
+    setAudiencePicks(audiences);
     setTopicPicks(s.topics.map((t) => ({ ...t, on: true })));
-    setStage('choose');
+    // The questions follow at once, for the proposed selection; it can be changed afterwards.
+    setAuto(true);
+    await write(brand, s.summary, audiences.filter((a) => a.on && a.name.trim()), s.topics.filter((t) => t.name.trim()));
+    setAuto(false);
   };
 
   const chosenAudiences = audiencePicks.filter((a) => a.on && a.name.trim());
   const chosenTopics = topicPicks.filter((t) => t.on && t.name.trim());
 
-  const write = async () => {
-    if (!form.name.trim()) return toast('Bitte unten zuerst den Namen der Marke eintragen.', true);
+  const write = async (brand: { name: string; aliases: string; domains: string; country: string }, brandSummary: string, audiences: Named[], topics: Named[]) => {
+    if (!brand.name.trim()) {
+      setStage('choose');
+      return toast('Bitte unten zuerst den Namen der Marke eintragen.', true);
+    }
+    if (!audiences.length || !topics.length) return setStage('choose');
     setStage('writing');
     const result = await writeQuestions({
-      name: form.name,
-      aliases: split(form.aliases),
-      domains: split(form.domains),
-      country: form.country,
-      summary,
-      audiences: chosenAudiences.map(({ name, description }) => ({ name, description })),
-      topics: chosenTopics.map(({ name, description }) => ({ name, description })),
+      name: brand.name,
+      aliases: split(brand.aliases),
+      domains: split(brand.domains),
+      country: brand.country,
+      summary: brandSummary,
+      audiences: audiences.map(({ name, description }) => ({ name, description })),
+      topics: topics.map(({ name, description }) => ({ name, description })),
       queries,
     });
     if (!result.ok) {
@@ -197,8 +205,8 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
       <ol className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
         {[
           ['Claude recherchiert die Marke', stage !== 'start' && stage !== 'researching'],
-          ['Du wählst Zielgruppen und Themen', stage === 'writing' || stage === 'done'],
           ['Claude schreibt die Fragen', stage === 'done'],
+          ['Du prüfst Zielgruppen und Fragen', stage === 'done' && !dirty],
         ].map(([label, done], i) => (
           <li key={label as string} className={`flex items-center gap-2 ${done ? 'text-good' : 'text-ink-2'}`}>
             <span className={`num flex size-5 items-center justify-center rounded-full text-xs font-bold ${done ? 'bg-good text-white' : 'bg-sunk'}`}>{done ? <CheckIcon width={11} height={11} strokeWidth={2.4} /> : i + 1}</span>
@@ -221,7 +229,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
               </button>
             </div>
             <p className="help mt-1.5" aria-live="polite">
-              {stage === 'researching' ? 'Das dauert rund eine Minute. Die Seite bitte offen lassen.' : 'Name oder Adresse genügt, ohne https://. Die Recherche kostet wenige Rappen.'}
+              {stage === 'researching' ? 'Das dauert rund eine Minute, danach schreibt Claude gleich die Fragen. Die Seite bitte offen lassen.' : 'Name oder Adresse genügt, ohne https://. Claude recherchiert die Marke und schreibt die Fragen; das kostet wenige Rappen.'}
             </p>
           </div>
           <details>
@@ -240,7 +248,13 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
         </form>
       )}
 
-      {(stage === 'choose' || stage === 'writing') && (
+      {stage === 'writing' && auto && (
+        <p className="mt-5 text-ink-2" aria-live="polite">
+          <strong className="text-ink">Recherche fertig.</strong> Claude schreibt jetzt die Fragen für die vorgeschlagenen Zielgruppen. Das dauert rund eine halbe Minute.
+        </p>
+      )}
+
+      {(stage === 'choose' || (stage === 'writing' && !auto)) && (
         <div className="mt-5 grid gap-6">
           <div className="max-w-[75ch]">
             <label className="label" htmlFor="iv-summary">
@@ -252,8 +266,8 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           <Picks legend="Wen will die Marke erreichen?" hint="Vorschläge aus der Recherche. Abwählen, was nicht passt, Namen und Beschreibung anpassen, eigene ergänzen. Zwei bis vier Zielgruppen sind ein guter Umfang." items={audiencePicks} onChange={setAudiencePicks} addLabel="Zielgruppe hinzufügen" namePlaceholder="Zielgruppe" />
           <Picks legend="Wofür soll sie gefunden werden?" hint="Pro Zielgruppe wählt Claude die zwei bis drei Themen, die für sie am meisten zählen." items={topicPicks} onChange={setTopicPicks} addLabel="Thema hinzufügen" namePlaceholder="Thema" />
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="btn btn-primary" disabled={busy || !chosenAudiences.length || !chosenTopics.length} onClick={write}>
-              {stage === 'writing' ? 'Claude schreibt die Fragen …' : 'Fragen schreiben'}
+            <button type="button" className="btn btn-primary" disabled={busy || !chosenAudiences.length || !chosenTopics.length} onClick={() => write(form, summary, chosenAudiences, chosenTopics)}>
+              {stage === 'writing' ? 'Claude schreibt die Fragen …' : written ? 'Fragen neu schreiben' : 'Fragen schreiben'}
             </button>
             <span className="help" aria-live="polite">
               {stage === 'writing' ? 'Das dauert rund eine halbe Minute.' : `${chosenAudiences.length} Zielgruppen und ${chosenTopics.length} Themen gewählt.`}
@@ -265,10 +279,10 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
       {stage === 'done' && (
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <p className="text-ink-2">
-            <strong className="text-ink">{written} Fragen geschrieben.</strong> Sie stehen unten im Formular. Bitte durchlesen, anpassen und speichern.
+            <strong className="text-ink">{written} Fragen geschrieben.</strong> Sie stehen mit den Zielgruppen unten im Formular. Bitte durchlesen, anpassen und speichern.
           </p>
           <button type="button" className="btn btn-small" onClick={() => setStage('choose')}>
-            Auswahl ändern
+            Andere Zielgruppen oder Themen wählen
           </button>
         </div>
       )}
