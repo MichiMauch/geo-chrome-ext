@@ -102,7 +102,7 @@ export default async function BrandOverview({ params, searchParams }: Props) {
           <h2 id="h-trend" className="text-lg font-bold">
             Verlauf
           </h2>
-          <p className="help max-w-[65ch]">Genannt, Lauf für Lauf. Der Balken hinter jedem Punkt ist die Bandbreite: Überlappen sich zwei Balken, ist der Unterschied nicht gesichert. Läufe mit anderem Modell oder anderen Fragen sind nicht vergleichbar.</p>
+          <p className="help max-w-[65ch]">Wie oft die Marke genannt wurde, Messung für Messung. Der Balken hinter jedem Punkt ist die Bandbreite: Überlappen sich zwei Balken, ist der Unterschied nicht gesichert. Messungen mit einem anderen Assistenten oder anderen Fragen sind nicht vergleichbar.</p>
           <div className="panel mt-3 p-4">
             <Trend runs={runs} currentId={current.id} />
           </div>
@@ -131,7 +131,7 @@ export default async function BrandOverview({ params, searchParams }: Props) {
             {discovered.length > 0 && (
               <div className="mt-6">
                 <h3 className="font-semibold">Genannt, aber nicht beobachtet</h3>
-                <p className="help">Namen, die der Assistent von sich aus ins Spiel bringt. Ein Klick setzt den Namen auf die Liste der Mitbewerber; er zählt ab dem nächsten Lauf.</p>
+                <p className="help">Namen, die der Assistent von sich aus ins Spiel bringt. Ein Klick setzt den Namen auf die Liste der Mitbewerber; er zählt ab der nächsten Messung.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {discovered.map((d) => (
                     <TrackButton key={d.name} slug={slug} name={d.name} answers={d.answers} />
@@ -167,7 +167,7 @@ export default async function BrandOverview({ params, searchParams }: Props) {
             </>
           ) : (
             <>
-              <p className="help max-w-[60ch]">Noch keine Frage hat eine Zielgruppe. Mit Zielgruppen zeigt die App, bei wem die Marke ankommt und bei wem nicht, auch für bestehende Läufe.</p>
+              <p className="help max-w-[60ch]">Noch keine Frage hat eine Zielgruppe. Mit Zielgruppen zeigt die App, bei wem die Marke ankommt und bei wem nicht, auch für bestehende Messungen.</p>
               <Link href={`/marken/${slug}/einstellungen`} className="btn btn-small mt-3">
                 Zielgruppen eintragen
               </Link>

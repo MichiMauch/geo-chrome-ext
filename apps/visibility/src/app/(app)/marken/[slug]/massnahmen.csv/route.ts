@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (!SLUG_RE.test(slug) || (wanted !== null && !RUN_RE.test(wanted))) return new Response('Nicht gefunden', { status: 404 });
   const runs = await store().listRuns(slug);
   const run = wanted ? runs.find((r) => r.id === wanted) : runs.at(-1);
-  if (!run) return new Response('Lauf nicht gefunden', { status: 404 });
+  if (!run) return new Response('Messung nicht gefunden', { status: 404 });
   // The BOM lets Excel read the umlauts.
   return new Response(`﻿${measuresCsv(run.snapshot)}`, {
     headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="massnahmen-${slug}.csv"`, 'cache-control': 'no-store' },

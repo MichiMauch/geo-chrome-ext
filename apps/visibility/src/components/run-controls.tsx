@@ -39,7 +39,7 @@ interface Controls {
 const Context = createContext<Controls>({ busy: false, job: null, openRun: () => undefined, startEvidence: () => undefined });
 export const useRunControls = () => useContext(Context);
 
-const KIND = { run: 'Messung', wave: 'Welle', evidence: 'Seitenanalyse' } as const;
+const KIND = { run: 'Messung', wave: 'Wiederholung', evidence: 'Seitenanalyse' } as const;
 
 export function RunProvider({
   slug,
@@ -89,7 +89,7 @@ export function RunProvider({
             setJob(state);
             if (state.status === 'done') {
               following.current = null;
-              toast(state.kind === 'wave' ? 'Welle abgeschlossen.' : 'Messung abgeschlossen.');
+              toast(state.kind === 'wave' ? 'Wiederholung abgeschlossen.' : 'Messung abgeschlossen.');
               setJob(null);
               if (state.runId) router.push(`/marken/${slug}/messen?run=${encodeURIComponent(state.runId)}`);
               router.refresh();
@@ -157,32 +157,32 @@ export function RunProvider({
   return (
     <Context.Provider value={{ busy: Boolean(busy), job, openRun, startEvidence }}>
       {children}
-      <Dialog open={dialog !== null} onClose={() => setDialog(null)} title={dialog?.into ? 'Welle hinzufügen' : 'Messung starten'}>
+      <Dialog open={dialog !== null} onClose={() => setDialog(null)} title={dialog?.into ? 'Messung wiederholen' : 'Messung starten'}>
         <p className="mt-2 text-ink-2">
           {dialog?.into
-            ? 'Eine Welle stellt dieselben Fragen noch einmal und fügt die Antworten dem gewählten Lauf an, mit demselben Modell. Am meisten bringt sie an einem anderen Tag: Antworten eines Tages stützen sich auf dieselben Suchergebnisse.'
-            : 'Jede Frage wird dem gewählten Assistenten mehrmals gestellt, mit Websuche und ohne. Antworten schwanken, darum zählt der Anteil über mehrere Antworten.'}
+            ? 'Dieselben Fragen werden noch einmal gestellt, die Antworten zählen zu dieser Messung dazu. Am meisten bringt das an einem anderen Tag.'
+            : 'Der KI-Assistent antwortet nicht jedes Mal gleich. Darum wird jede Frage mehrmals gestellt. Die Vorschläge unten passen für die meisten Fälle.'}
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="run-runs">
-              Mit Websuche
+              Wie oft pro Frage, mit Websuche
             </label>
             <input id="run-runs" className="input num" type="number" min={1} max={20} value={Number.isNaN(runs) ? '' : runs} onChange={(e) => setRuns(e.target.valueAsNumber)} />
-            <p className="help mt-1">Antworten pro Frage, so wie in der App gefragt wird.</p>
+            <p className="help mt-1">Der Assistent sucht im Web und nennt Quellen, wie im Alltag. Empfohlen: 5.</p>
           </div>
           <div>
             <label className="label" htmlFor="run-recall">
-              Ohne Websuche
+              Wie oft pro Frage, ohne Websuche
             </label>
             <input id="run-recall" className="input num" type="number" min={0} max={20} value={Number.isNaN(recallRuns) ? '' : recallRuns} onChange={(e) => setRecallRuns(e.target.valueAsNumber)} />
-            <p className="help mt-1">Antworten pro Frage aus dem Wissen des Modells. 0 schaltet es aus.</p>
+            <p className="help mt-1">Zeigt, ob der Assistent die Marke auch ohne Nachschlagen kennt. Empfohlen: 3. Mit 0 entfällt dieser Teil.</p>
           </div>
         </div>
         {!dialog?.into && (
           <div className="mt-4">
             <label className="label" htmlFor="run-model">
-              Modell
+              KI-Assistent
             </label>
             <select id="run-model" className="input" value={model} onChange={(e) => setModel(e.target.value)}>
               {models.map((m) => (
@@ -191,13 +191,13 @@ export function RunProvider({
                 </option>
               ))}
             </select>
-            <p className="help mt-1">Läufe lassen sich nur vergleichen, wenn sie mit demselben Modell gemessen wurden.</p>
+            <p className="help mt-1">Für einen Vergleich über die Zeit immer denselben Assistenten wählen.</p>
           </div>
         )}
         <p className="mt-5 rounded-(--radius-control) bg-warn-wash px-3.5 py-3 text-sm text-ink">
           {valid ? (
             <>
-              Das sind <strong className="num">{requests} bezahlte Anfragen</strong> für {promptCount} Fragen, dazu je eine kurze für die Einstufung. Rechne mit rund {Math.max(1, Math.round((requests * 30) / 3 / 60))} Minuten.
+              Das sind <strong className="num">{requests} bezahlte Anfragen</strong> für {promptCount} Fragen. Rechne mit rund {Math.max(1, Math.round((requests * 30) / 3 / 60))} Minuten.
             </>
           ) : (
             'Bitte ganze Zahlen eingeben: 1 bis 20 mit Websuche, 0 bis 20 ohne.'
@@ -208,7 +208,7 @@ export function RunProvider({
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" disabled={!valid || pending} onClick={confirm}>
-            {pending ? 'Wird gestartet …' : dialog?.into ? 'Welle starten' : 'Messung starten'}
+            {pending ? 'Wird gestartet …' : dialog?.into ? 'Wiederholung starten' : 'Messung starten'}
           </button>
         </div>
       </Dialog>
@@ -259,7 +259,7 @@ function RunBarView({ runs, run }: { runs: RunOption[]; run: string | null }) {
   return (
     <div>
       <label className="label" htmlFor="run-pick">
-        Angezeigter Lauf
+        Angezeigte Messung
       </label>
       <select id="run-pick" className="input w-full min-w-0 sm:w-auto sm:max-w-full" value={current} onChange={(e) => router.push(`${pathname}?run=${encodeURIComponent(e.target.value)}`)}>
         {[...runs].reverse().map((r) => (
@@ -379,7 +379,7 @@ export function WaveButton({ runId }: { runId: string }) {
   const { busy, openRun } = useRunControls();
   return (
     <button type="button" className="btn btn-small" disabled={busy} onClick={() => openRun(runId)}>
-      Welle hinzufügen
+      Messung wiederholen
     </button>
   );
 }

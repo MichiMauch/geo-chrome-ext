@@ -39,7 +39,7 @@ export default async function Measure({ params, searchParams }: Props) {
           <section>
             <h2 className="text-xl font-bold">Messung starten</h2>
             <p className="mt-2 text-ink-2">
-              Die App stellt einem KI-Assistenten jede der {config.prompts.length} Fragen mehrmals, mit Websuche und ohne, und liest jede Antwort: Wurde eine Seite der Marke gefunden, wurde sie zitiert, wird die Marke genannt? Danach analysiert sie die Seiten
+              Die App stellt einem KI-Assistenten jede der {config.prompts.length} Fragen mehrmals und wertet jede Antwort aus: Wird die Marke genannt? Wird ihre Website als Quelle angegeben? Danach untersucht sie die Website
               von selbst. Das dauert einige Minuten und kostet pro Antwort; vor dem Start siehst du, wie viele Anfragen es sind.
             </p>
             <div className="mt-5">
@@ -64,7 +64,7 @@ export default async function Measure({ params, searchParams }: Props) {
               <p className="mt-2 text-ink-2">
                 {plural(s.summary.answers, 'Antwort', 'Antworten')} auf {plural(s.prompts.length, 'Frage', 'Fragen')} von {modelName(s.engine.model)}
                 {s.evidence?.pages ? `, ${plural(s.evidence.pages.length, 'Seite', 'Seiten')} analysiert` : ''}.{' '}
-                {s.reviewedAt ? 'Die Kontrolle ist gemacht.' : 'Als Nächstes liest du gegen, was die Antworten über die Marke behaupten.'}
+                {s.reviewedAt ? 'Die Kontrolle ist gemacht.' : 'Als Nächstes kontrollierst du, was die Antworten über die Marke sagen.'}
               </p>
               <Link href={s.reviewedAt ? `/marken/${slug}${q}` : `/marken/${slug}/pruefen${q}`} className="btn btn-primary mt-5">
                 {s.reviewedAt ? 'Zum Ergebnis' : 'Weiter: Kontrollieren'} <ArrowIcon />
@@ -83,12 +83,12 @@ export default async function Measure({ params, searchParams }: Props) {
             )}
 
             <details>
-              <summary className="text-sm font-semibold text-teal-deep">Weitere Wellen, frühere Messungen, neue Messung</summary>
+              <summary className="text-sm font-semibold text-teal-deep">Messung wiederholen, frühere Messungen, neue Messung</summary>
               <div className="mt-4 grid gap-5">
                 <div className="grid gap-2 text-sm text-ink-2">
                   <p>
-                    Eine <strong className="text-ink">Welle</strong> stellt dieselben Fragen noch einmal und fügt die Antworten dieser Messung an. Eine <strong className="text-ink">neue Messung</strong> lohnt sich, wenn sich etwas geändert hat: andere Fragen, ein
-                    anderer Assistent, oder einige Wochen später als Vergleich.
+                    <strong className="text-ink">Wiederholen</strong> stellt dieselben Fragen noch einmal und zählt die Antworten zu dieser Messung dazu. Eine <strong className="text-ink">neue Messung</strong> beginnt von vorn: sinnvoll nach geänderten Fragen, mit
+                    einem anderen Assistenten oder einige Wochen später als Vergleich.
                   </p>
                   <div className="flex flex-wrap gap-2.5">
                     <WaveButton runId={current.id} />

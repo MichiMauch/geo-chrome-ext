@@ -22,7 +22,7 @@ export function TrackButton({ slug, name, answers }: { slug: string; name: strin
         const result = await trackCompetitor(slug, name);
         setPending(false);
         if (!result.ok) return toast(result.error, true);
-        toast(`${name} wird ab dem nächsten Lauf mitgezählt.`);
+        toast(`${name} wird ab der nächsten Messung mitgezählt.`);
         router.refresh();
       }}
     >

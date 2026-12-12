@@ -18,7 +18,7 @@ export default async function Settings({ params }: { params: Promise<{ slug: str
     <>
       <div className="mb-8 max-w-[75ch]">
         <h2 className="text-xl font-bold">Einrichten</h2>
-        <p className="mt-2 text-ink-2">Wer die Marke ist, wen sie erreichen will und welche Fragen diese Leute einem KI-Assistenten stellen. Die Fragen sind das Messinstrument: Änderst du sie, ist der nächste Lauf mit den bisherigen nicht mehr vergleichbar.</p>
+        <p className="mt-2 text-ink-2">Wer die Marke ist, wen sie erreichen will und welche Fragen diese Leute einem KI-Assistenten stellen. Wichtig: Wenn du die Fragen später änderst, lässt sich die nächste Messung nicht mehr mit den bisherigen vergleichen.</p>
       </div>
       <BrandForm slug={slug} initial={initial} hasRuns={runs.length > 0} />
     </>

@@ -35,7 +35,7 @@ async function brandOf(slug: string) {
 
 async function runOf(slug: string, id: string) {
   const run = RUN_RE.test(id) ? (await store().listRuns(slug)).find((r) => r.id === id) : undefined;
-  if (!run) throw new ActionError('Lauf nicht gefunden');
+  if (!run) throw new ActionError('Messung nicht gefunden');
   return run;
 }
 

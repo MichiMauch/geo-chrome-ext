@@ -15,7 +15,7 @@ export function Trend({ runs, currentId }: { runs: StoredRun[]; currentId: strin
   const y = (v: number) => top + ((100 - v) * (h - top - bottom)) / 100;
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.range?.share ?? 0).toFixed(1)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full max-w-[760px]" role="img" aria-label="Verlauf: Anteil der Antworten, die die Marke nennen, pro Lauf mit Bandbreite">
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full max-w-[760px]" role="img" aria-label="Verlauf: Anteil der Antworten, die die Marke nennen, pro Messung mit Bandbreite">
       {[0, 50, 100].map((v) => (
         <g key={v}>
           <line x1={left} x2={w - right} y1={y(v)} y2={y(v)} stroke="#e3e8ef" />

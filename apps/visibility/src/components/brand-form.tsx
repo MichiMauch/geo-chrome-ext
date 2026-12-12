@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import { researchBrand, saveBrand, writeQuestions } from '@/app/actions';
-import { CheckIcon, PlusIcon, TrashIcon } from './icons';
+import { PlusIcon, TrashIcon } from './icons';
 import { useToast } from './toast';
 
 interface Named {
@@ -200,21 +200,9 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
   const interview = (
     <section aria-labelledby="h-interview" className="panel p-5 sm:p-6">
       <h2 id="h-interview" className="text-lg font-bold">
-        {slug ? 'Fragen im Interview neu erarbeiten' : 'Interview: von der Marke zu den Fragen'}
+        {slug ? 'Fragen neu erarbeiten lassen' : stage === 'done' ? 'Vorschlag durchlesen und anpassen' : stage === 'choose' || (stage === 'writing' && !auto) ? 'Zielgruppen und Themen wählen' : 'Welche Marke soll gemessen werden?'}
       </h2>
-      <ol className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        {[
-          ['Claude recherchiert die Marke', stage !== 'start' && stage !== 'researching'],
-          ['Claude schreibt die Fragen', stage === 'done'],
-          ['Du prüfst Zielgruppen und Fragen', stage === 'done' && !dirty],
-        ].map(([label, done], i) => (
-          <li key={label as string} className={`flex items-center gap-2 ${done ? 'text-good' : 'text-ink-2'}`}>
-            <span className={`num flex size-5 items-center justify-center rounded-full text-xs font-bold ${done ? 'bg-good text-white' : 'bg-sunk'}`}>{done ? <CheckIcon width={11} height={11} strokeWidth={2.4} /> : i + 1}</span>
-            {label as string}
-          </li>
-        ))}
-      </ol>
-      {slug && hasRuns && <p className="mt-3 rounded-(--radius-control) bg-warn-wash px-3.5 py-2.5 text-sm">Neue Fragen ersetzen die bestehenden. Ein Lauf mit anderen Fragen ist mit den bisherigen Läufen nicht mehr vergleichbar.</p>}
+      {slug && hasRuns && <p className="mt-3 rounded-(--radius-control) bg-warn-wash px-3.5 py-2.5 text-sm">Neue Fragen ersetzen die bestehenden. Eine Messung mit anderen Fragen lässt sich nicht mehr mit den bisherigen vergleichen.</p>}
 
       {(stage === 'start' || stage === 'researching') && (
         <form onSubmit={research} className="mt-5 grid max-w-2xl gap-4">
@@ -242,7 +230,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           </details>
           {!slug && !byHand && (
             <button type="button" className="btn btn-quiet btn-small w-fit" disabled={busy} onClick={() => setByHand(true)}>
-              Ohne Interview: Zielgruppen und Fragen von Hand eintragen
+              Ohne Recherche: alles von Hand eintragen
             </button>
           )}
         </form>
@@ -278,8 +266,8 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
 
       {stage === 'done' && (
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <p className="text-ink-2">
-            <strong className="text-ink">{written} Fragen geschrieben.</strong> Sie stehen mit den Zielgruppen unten im Formular. Bitte durchlesen, anpassen und speichern.
+          <p className="max-w-[70ch] text-ink-2">
+            Claude hat die Marke recherchiert und <strong className="text-ink">{written} Fragen</strong> geschrieben. Unten stehen Marke, Zielgruppen, Fragen und Mitbewerber: durchlesen, anpassen, dann unten rechts auf «{slug ? 'Speichern' : 'Marke anlegen und weiter'}».
           </p>
           <button type="button" className="btn btn-small" onClick={() => setStage('choose')}>
             Andere Zielgruppen oder Themen wählen
@@ -291,10 +279,16 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
 
   return (
     <div className="grid gap-8 pb-24">
-      {slug ? (
+      {!slug && byHand ? (
+        <div>
+          <button type="button" className="btn btn-small" onClick={() => setByHand(false)}>
+            Doch von Claude recherchieren lassen
+          </button>
+        </div>
+      ) : slug ? (
         <div>
           <button type="button" className="btn w-fit" aria-expanded={interviewOpen} disabled={busy} onClick={() => setInterviewOpen((open) => !open)}>
-            {interviewOpen ? 'Interview schliessen' : 'Fragen im Interview neu erarbeiten'}
+            {interviewOpen ? 'Abbrechen und zurück zum Formular' : 'Fragen neu erarbeiten lassen'}
           </button>
           {interviewOpen && <div className="mt-4">{interview}</div>}
         </div>
@@ -302,6 +296,8 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
         interview
       )}
 
+      {/* One thing at a time: while the research runs or a choice is open, the form stays away. */}
+      {showLists && (
       <form onSubmit={save} className="grid gap-10" id="brand-form">
         <section aria-labelledby="h-brand" className="grid max-w-3xl gap-4">
           <h2 id="h-brand" className="text-lg font-bold">
@@ -328,7 +324,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
                 Websites der Marke
               </label>
               <input id="f-domains" className="input" type="text" placeholder="acme.ch, acme-shop.ch" value={form.domains} onChange={(e) => change({ domains: e.target.value })} />
-              <p className="help mt-1">Mit Komma getrennt, ohne https://. Subdomains zählen mit. Ohne Website lässt sich nur messen, ob die Marke genannt wird, nicht ob sie gefunden und zitiert wird.</p>
+              <p className="help mt-1">Mit Komma getrennt, ohne https://.</p>
             </div>
             <div>
               <label className="label" htmlFor="f-country">
@@ -346,7 +342,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
               <h2 id="h-aud" className="text-lg font-bold">
                 Zielgruppen
               </h2>
-              <p className="help max-w-[70ch]">Wen die Marke erreichen will. Der Bericht zeigt die Sichtbarkeit pro Zielgruppe; die Beschreibung steht im Bericht.</p>
+              <p className="help max-w-[70ch]">Wen die Marke erreichen will. Der Bericht zeigt das Ergebnis pro Zielgruppe.</p>
               <ul className="mt-3 grid max-w-4xl gap-2">
                 {form.audiences.map((a, i) => (
                   <li key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,14rem)_1fr_auto]">
@@ -366,7 +362,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
                 Fragen <span className="num font-normal text-quiet">{form.prompts.filter((p) => p.text.trim()).length}</span>
               </h2>
               <p className="help max-w-[75ch]">
-                So, wie eine Kundin sie einem KI-Assistenten stellen würde, ohne die Marke zu nennen. Zwei bis drei Formulierungen pro Thema zeigen, ob ein Ergebnis hält. Ab zehn Fragen trägt das Ergebnis.
+                Fragen, wie sie eine Kundin einem KI-Assistenten stellt, ohne den Namen der Marke. Es braucht mindestens zehn, damit das Ergebnis etwas aussagt.
               </p>
               <ul className="mt-3 grid gap-2.5">
                 {form.prompts.map((p, i) => (
@@ -406,7 +402,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           <h2 id="h-comp" className="text-lg font-bold">
             Mitbewerber
           </h2>
-          <p className="help max-w-[70ch]">Marken, die in denselben Antworten vorkommen können. Sie werden mitgezählt, damit der Bericht den Vergleich zeigt.</p>
+          <p className="help max-w-[70ch]">Die App zählt mit, wie oft diese Marken in den Antworten vorkommen, und zeigt den Vergleich.</p>
           <ul className="mt-3 grid max-w-5xl gap-2">
             {form.competitors.map((c, i) => (
               <li key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,13rem)_1fr_1fr_auto]">
@@ -424,29 +420,6 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           </button>
         </section>
 
-        <section aria-labelledby="h-runs" className="max-w-3xl">
-          <h2 id="h-runs" className="text-lg font-bold">
-            Umfang eines Laufs
-          </h2>
-          <p className="help">Der Vorschlag beim Start eines Laufs; dort lässt er sich noch ändern.</p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="f-runs">
-                Antworten pro Frage mit Websuche
-              </label>
-              <input id="f-runs" className="input num" type="number" min={1} max={20} required value={Number.isNaN(form.runs) ? '' : form.runs} onChange={(e) => change({ runs: e.target.valueAsNumber })} />
-              <p className="help mt-1">Antworten schwanken. Fünf pro Welle sind ein guter Wert.</p>
-            </div>
-            <div>
-              <label className="label" htmlFor="f-recall">
-                Antworten pro Frage ohne Websuche
-              </label>
-              <input id="f-recall" className="input num" type="number" min={0} max={20} required value={Number.isNaN(form.recallRuns) ? '' : form.recallRuns} onChange={(e) => change({ recallRuns: e.target.valueAsNumber })} />
-              <p className="help mt-1">Zeigt, was das Modell von sich aus über die Marke weiss. 0 schaltet es aus.</p>
-            </div>
-          </div>
-        </section>
-
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-end gap-2.5 px-5 py-3">
             <span className="mr-auto text-sm text-quiet" aria-live="polite">
@@ -461,6 +434,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 }

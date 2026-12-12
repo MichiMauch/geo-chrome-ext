@@ -39,7 +39,7 @@ export default async function Sources({ params, searchParams }: Props) {
               ))}
             </ul>
           ) : (
-            <p className="mt-4 text-ink-2">In diesem Lauf wurde keine Quelle zitiert.</p>
+            <p className="mt-4 text-ink-2">In dieser Messung wurde keine Quelle zitiert.</p>
           )}
         </section>
 

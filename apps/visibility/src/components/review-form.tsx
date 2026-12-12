@@ -36,6 +36,9 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
   const [data, setData] = useState(initial);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(false);
+  // One part at a time, in this order; the assessment comes last, when everything else has been read.
+  const [part, setPart] = useState(0);
+  const PARTS = [`Aussagen über ${brand}`, 'Art der Nennung', 'Abgleich mit der App', 'Einschätzung'];
 
   // Unsaved input is lost with the page; the browser asks before leaving.
   useEffect(() => {
@@ -65,15 +68,23 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
       appChecks: data.appChecks.map((c) => ({ promptId: c.promptId, text: c.text })),
     });
     setPending(false);
-    if (!result.ok) return toast(result.error, true);
+    if (!result.ok) {
+      toast(result.error, true);
+      return false;
+    }
     setDirty(false);
-    if (finish) return router.push(`/marken/${slug}?run=${encodeURIComponent(runId)}`);
-    toast('Gespeichert.');
-    router.refresh();
+    if (finish) router.push(`/marken/${slug}?run=${encodeURIComponent(runId)}`);
+    return true;
+  };
+  const go = async (to: number) => {
+    // Moving on saves what was entered; the page itself stays as it is.
+    if (dirty && !(await save(false))) return;
+    setPart(to);
+    window.scrollTo({ top: 0 });
   };
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    void save(false);
+    void (part < PARTS.length - 1 ? go(part + 1) : save(true));
   };
 
   const openClaims = data.claims.filter((c) => c.verdict === 'open').length;
@@ -81,25 +92,27 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
   return (
     <form onSubmit={submit} className="grid gap-10 pb-24">
       <section aria-labelledby="h-review" className="max-w-[75ch]">
-        <h2 id="h-review" className="text-xl font-bold">
+        <p className="text-xs font-bold tracking-wide text-teal-ink uppercase">
+          Kontrollieren · Teil {part + 1} von {PARTS.length}
+        </p>
+        <h2 id="h-review" className="sr-only">
           Kontrollieren
         </h2>
-        <p className="mt-2 text-ink-2">
-          Die Messung zählt, sie urteilt nicht. Hier liest ein Mensch gegen: Stimmen die Aussagen über {brand}, hat das Modell die Nennungen richtig eingestuft, sagt die App dasselbe wie die Schnittstelle? Zum Schluss schreibst du die Einschätzung für den Bericht.
-          Geh die vier Teile von oben nach unten durch; mit dem Knopf unten rechts schliesst du ab und siehst das Ergebnis. Zwischenspeichern und später weitermachen geht jederzeit.
-        </p>
+        {part === 0 && <p className="mt-2 text-ink-2">Die Messung zählt, sie urteilt nicht. In vier kurzen Teilen liest du gegen, was die Antworten über {brand} sagen. Was du nicht beurteilen kannst, lässt du offen.</p>}
       </section>
 
+      {part === 0 && (
+        <>
       <section aria-labelledby="h-claims" id="aussagen" className="scroll-mt-6">
-        <h2 id="h-claims" className="text-lg font-bold">
-          1. Aussagen über {brand}
+        <h2 id="h-claims" className="text-xl font-bold">
+          Aussagen über {brand}
         </h2>
         <p className="mt-1 max-w-[75ch] text-ink-2">
           Was die Antworten als Tatsache über die Marke sagen. Falsche Aussagen kommen mit der Richtigstellung in den Bericht und werden zu einer Empfehlung.
           {data.claims.length > 0 && ` ${openClaims} von ${data.claims.length} sind noch nicht kontrolliert.`}
         </p>
         {data.claims.length === 0 ? (
-          <p className="mt-4 text-ink-2">Dieser Lauf enthält keine Aussagen über die Marke. Sie entstehen, wenn eine Antwort die Marke nennt und etwas Prüfbares über sie sagt.</p>
+          <p className="mt-4 text-ink-2">Diese Messung enthält keine Aussagen über die Marke. Sie entstehen, wenn eine Antwort die Marke nennt und etwas Prüfbares über sie sagt.</p>
         ) : (
           <ul className="panel mt-5 divide-y divide-line">
             {data.claims.map((c) => (
@@ -134,14 +147,18 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
           </ul>
         )}
       </section>
+        </>
+      )}
 
+      {part === 1 && (
+        <>
       <section aria-labelledby="h-kinds">
-        <h2 id="h-kinds" className="text-lg font-bold">
-          2. Art der Nennung
+        <h2 id="h-kinds" className="text-xl font-bold">
+          Art der Nennung
         </h2>
         <p className="mt-1 max-w-[75ch] text-ink-2">Ob die Marke empfohlen, nur erwähnt oder kritisch dargestellt wird, hat das Modell in einem zweiten Durchgang eingestuft. Eine Stichprobe von Hand zeigt, ob das stimmt; der Bericht nennt, wie viele geprüft sind.</p>
         {data.kinds.length === 0 ? (
-          <p className="mt-4 text-ink-2">In diesem Lauf gibt es keine eingestufte Nennung.</p>
+          <p className="mt-4 text-ink-2">In dieser Messung gibt es keine eingestufte Nennung.</p>
         ) : (
           <ul className="panel mt-5 divide-y divide-line">
             {data.kinds.map((k, i) => (
@@ -173,10 +190,14 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
           </ul>
         )}
       </section>
+        </>
+      )}
 
+      {part === 2 && (
+        <>
       <section aria-labelledby="app" className="scroll-mt-6">
-        <h2 id="app" className="text-lg font-bold">
-          3. Abgleich mit der App
+        <h2 id="app" className="text-xl font-bold">
+          Abgleich mit der App
         </h2>
         <p className="mt-1 max-w-[75ch] text-ink-2">Gemessen wird über die Schnittstelle. Diese Stichprobe zeigt, ob die App dasselbe sagt: Frage in der App in einem neuen Chat stellen und die ganze Antwort hier einfügen. Der Bericht nennt, wie oft App und Messung übereinstimmen.</p>
         <div className="mt-4 max-w-xs">
@@ -197,10 +218,14 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
           ))}
         </ul>
       </section>
+        </>
+      )}
 
+      {part === 3 && (
+        <>
       <section aria-labelledby="h-assessment" id="einschaetzung" className="max-w-[75ch] scroll-mt-6">
-        <h2 id="h-assessment" className="text-lg font-bold">
-          4. Einschätzung
+        <h2 id="h-assessment" className="text-xl font-bold">
+          Einschätzung
         </h2>
         <p className="mt-1 text-ink-2">
           Steht im Kundenbericht direkt nach der Zusammenfassung, unter «Was das für {brand} heisst». Was bedeuten die Zahlen für diesen Kunden, und was ist zuerst zu tun? Absätze mit einer Leerzeile trennen.
@@ -216,17 +241,21 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
           <input id="author" className="input" maxLength={80} placeholder="Vorname Name" value={data.author} onChange={(e) => change({ author: e.target.value })} />
         </div>
       </section>
+        </>
+      )}
 
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-end gap-2.5 px-5 py-3">
           <span className="mr-auto text-sm text-quiet" aria-live="polite">
-            {dirty ? 'Ungespeicherte Änderungen' : 'Alles gespeichert'}
+            {dirty ? 'Wird beim Weitergehen gespeichert' : 'Alles gespeichert'}
           </span>
-          <button type="submit" className="btn" disabled={pending || !dirty}>
-            Zwischenspeichern
-          </button>
-          <button type="button" className="btn btn-primary" disabled={pending} onClick={() => save(true)}>
-            {pending ? 'Wird gespeichert …' : reviewed ? 'Speichern und zum Ergebnis' : 'Kontrolle abschliessen und Ergebnis ansehen'}
+          {part > 0 && (
+            <button type="button" className="btn" disabled={pending} onClick={() => go(part - 1)}>
+              Zurück
+            </button>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {pending ? 'Wird gespeichert …' : part < PARTS.length - 1 ? `Weiter: ${PARTS[part + 1]}` : reviewed ? 'Speichern und zum Ergebnis' : 'Abschliessen und Ergebnis ansehen'}
           </button>
         </div>
       </div>

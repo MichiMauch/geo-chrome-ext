@@ -75,7 +75,7 @@ export default async function Measures({ params, searchParams }: Props) {
             ))}
           </ol>
         ) : (
-          <p className="mt-4 text-ink-2">Aus diesem Lauf ergibt sich keine Empfehlung.</p>
+          <p className="mt-4 text-ink-2">Aus dieser Messung ergibt sich keine Empfehlung.</p>
         )}
       </section>
 

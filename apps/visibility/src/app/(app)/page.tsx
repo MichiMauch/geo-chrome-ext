@@ -32,7 +32,7 @@ export default async function Brands() {
         <ol className="mt-7 grid gap-5">
           {[
             ['Einrichten', 'Name oder Website genügt. Claude recherchiert die Marke, schlägt Zielgruppen, Themen und Mitbewerber vor und schreibt die Fragen; du passt an.'],
-            ['Messen', 'Ein Lauf stellt jede Frage mehrmals einem KI-Assistenten. Er dauert einige Minuten und kostet pro Antwort; vor dem Start steht, wie viele Anfragen es sind. Danach analysiert die App die Seiten.'],
+            ['Messen', 'Die App stellt jede Frage mehrmals einem KI-Assistenten. Das dauert einige Minuten und kostet pro Antwort; vor dem Start steht, wie viele Anfragen es sind. Danach analysiert die App die Seiten.'],
             ['Kontrollieren', 'Du liest gegen, was die Antworten über die Marke behaupten, und schreibst die Einschätzung.'],
             ['Ergebnis', 'Erst jetzt zeigt die App das Ergebnis. Von dort öffnest du den Kundenbericht und speicherst ihn als PDF.'],
           ].map(([title, text], i) => (

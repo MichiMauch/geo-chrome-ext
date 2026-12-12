@@ -11,22 +11,22 @@ export interface Change {
 
 /** What changed in the share of answers naming the brand, said only as firmly as the ranges allow. */
 export function changeSince(now: VisibilitySnapshot, before: VisibilitySnapshot | null | undefined): Change {
-  if (!before) return { kind: 'first', label: 'Erster Lauf', text: 'Es gibt noch keinen früheren Lauf zum Vergleichen.' };
+  if (!before) return { kind: 'first', label: 'Erste Messung', text: 'Es gibt noch keine frühere Messung zum Vergleichen.' };
   const reason = comparability(now, before);
   if (reason) {
     return {
       kind: 'incomparable',
       label: 'Nicht vergleichbar',
-      text: reason === 'model' ? 'Der Lauf davor wurde mit einem anderen Modell gemessen.' : 'Der Lauf davor hatte andere Fragen.',
+      text: reason === 'model' ? 'Die Messung davor lief mit einem anderen Assistenten.' : 'Die Messung davor hatte andere Fragen.',
     };
   }
   const a = intervalFor(now, 'mentioned');
   const b = intervalFor(before, 'mentioned');
-  if (!a || !b) return { kind: 'incomparable', label: 'Nicht vergleichbar', text: 'Einer der beiden Läufe hat keine Antworten.' };
+  if (!a || !b) return { kind: 'incomparable', label: 'Nicht vergleichbar', text: 'Eine der beiden Messungen hat keine Antworten.' };
   const change = changeOf(a, b);
   const points = `${change.delta > 0 ? '+' : ''}${change.delta} Punkte`;
-  if (!change.clear) return { kind: 'same', label: 'Keine klare Veränderung', text: `${points} gegenüber dem Lauf davor. Das liegt innerhalb dessen, was zwei Läufe desselben Zustands zeigen würden.` };
+  if (!change.clear) return { kind: 'same', label: 'Keine klare Veränderung', text: `${points} gegenüber der Messung davor. So viel schwanken die Antworten auch ohne echte Veränderung.` };
   return change.delta > 0
-    ? { kind: 'up', label: `Gestiegen, ${points}`, text: `${points} gegenüber dem Lauf davor, mehr als die Schwankung zwischen zwei Läufen erklärt.` }
-    : { kind: 'down', label: `Gesunken, ${points}`, text: `${points} gegenüber dem Lauf davor, mehr als die Schwankung zwischen zwei Läufen erklärt.` };
+    ? { kind: 'up', label: `Gestiegen, ${points}`, text: `${points} gegenüber der Messung davor. Das ist mehr als die übliche Schwankung.` }
+    : { kind: 'down', label: `Gesunken, ${points}`, text: `${points} gegenüber der Messung davor. Das ist mehr als die übliche Schwankung.` };
 }

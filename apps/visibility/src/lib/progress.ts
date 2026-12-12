@@ -40,7 +40,7 @@ export function waveAdvice(s: VisibilitySnapshot): { text: string; today: boolea
   return {
     today,
     text: today
-      ? 'Alle Antworten stammen von heute und stützen sich auf dieselben Suchergebnisse. Belastbarer wird das Ergebnis mit einer zweiten Welle an einem anderen Tag, frühestens morgen.'
-      : 'Alle Antworten stammen vom selben Tag und stützen sich auf dieselben Suchergebnisse. Belastbarer wird das Ergebnis mit einer zweiten Welle.',
+      ? 'Alle Antworten stammen von heute. Das Ergebnis wird verlässlicher, wenn du die Messung an einem anderen Tag wiederholst, frühestens morgen.'
+      : 'Alle Antworten stammen vom selben Tag. Das Ergebnis wird verlässlicher, wenn du die Messung jetzt wiederholst.',
   };
 }
