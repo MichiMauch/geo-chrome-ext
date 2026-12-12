@@ -1,6 +1,7 @@
 // The assistants behind a run: the one that answers, the one that reads each
-// answer a second time, and the ones that help set up a brand. All of them
-// are Claude through the API and need ANTHROPIC_API_KEY.
+// answer a second time, and the ones that help set up a brand. The one that
+// answers is Claude or, with OPENAI_API_KEY, a GPT model; everything else is
+// Claude and needs ANTHROPIC_API_KEY, so that one reader judges all answers.
 //
 // VISIBILITY_ENGINE=fake swaps in a stand-in that answers at once and for
 // free, to try the interface without spending money. Its runs are marked
@@ -9,12 +10,15 @@ import 'server-only';
 import pkg from '../../../../package.json';
 import { loginConfigured } from '@/auth';
 import { createAsk, createJudge, createQuestions, createSuggest, DEFAULT_MODEL, MODELS, SEARCH_TOOL } from '@core/visibility-ask';
+import { createOpenAiAsk, OPENAI_MODELS, OPENAI_SEARCH_TOOL, providerOf } from '@core/visibility-ask-openai';
 import type { Ask, Judge, Suggest, VisibilityConfig, VisibilitySnapshot, WriteQuestions } from '@core/visibility';
 
 export const ANALYZER_VERSION: string = pkg.version;
 export const fake = process.env.VISIBILITY_ENGINE === 'fake' && !loginConfigured;
-export const models = fake ? [{ id: 'fake', label: 'Attrappe: antwortet sofort, kostet nichts' }] : MODELS;
+export const models = fake ? [{ id: 'fake', label: 'Attrappe: antwortet sofort, kostet nichts' }] : [...MODELS, ...(process.env.OPENAI_API_KEY ? OPENAI_MODELS : [])];
 export const defaultModel = fake ? 'fake' : (process.env.VISIBILITY_MODEL ?? DEFAULT_MODEL);
+/** The Claude model that reads every answer a second time and helps set up a brand. */
+const helperModel = providerOf(defaultModel) === 'anthropic' ? defaultModel : DEFAULT_MODEL;
 
 export class EngineError extends Error {}
 
@@ -60,6 +64,10 @@ export function engineFor(config: VisibilityConfig, model = defaultModel): { ask
   const engine = { provider: fake ? 'test' : 'anthropic', model, tool: SEARCH_TOOL, effort: 'low', country: config.country };
   if (fake) return { ask: fakeAsk(config), judge: fakeJudge, engine };
   needKey();
+  if (providerOf(model) === 'openai') {
+    if (!process.env.OPENAI_API_KEY) throw new EngineError('OPENAI_API_KEY ist auf dem Server nicht gesetzt.');
+    return { ask: createOpenAiAsk({ model, country: config.country }), judge: createJudge({ model: helperModel }), engine: { provider: 'openai', model, tool: OPENAI_SEARCH_TOOL, effort: 'default', country: config.country } };
+  }
   return { ask: createAsk({ model, effort: 'low', maxSearches: 3, country: config.country }), judge: createJudge({ model }), engine };
 }
 
@@ -88,7 +96,7 @@ export function researcher(): Suggest {
     };
   }
   needKey();
-  return createSuggest({ model: defaultModel, effort: 'low' });
+  return createSuggest({ model: helperModel, effort: 'low' });
 }
 
 export function questionWriter(): WriteQuestions {
@@ -99,5 +107,5 @@ export function questionWriter(): WriteQuestions {
     };
   }
   needKey();
-  return createQuestions({ model: defaultModel, effort: 'low' });
+  return createQuestions({ model: helperModel, effort: 'low' });
 }

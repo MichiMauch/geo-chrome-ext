@@ -59,6 +59,9 @@ const MODEL_NAMES: Record<string, string> = {
   'claude-sonnet-5-5': 'Claude Sonnet 5.5',
   'claude-haiku-5-5': 'Claude Haiku 5.5',
   'claude-fable-5-2': 'Claude Fable 5.2',
+  'gpt-6-luna': 'GPT-6 Luna (OpenAI)',
+  'gpt-6.2-sol': 'GPT-6.2 Sol (OpenAI)',
+  'gpt-6.3-astra': 'GPT-6.3 Astra (OpenAI)',
 };
 const modelName = (id: string) => MODEL_NAMES[id] ?? id;
 

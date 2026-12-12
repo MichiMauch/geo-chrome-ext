@@ -89,7 +89,8 @@ Ansicht über alle Läufe
   geo viewer <history-ordner> <ziel-ordner>   statische HTML-Ansicht: Sites, Läufe, Seiten, Vergleiche
     --force                       auch vorhandene Seitenberichte und Vergleiche neu schreiben
 
-KI-Sichtbarkeit (fragt Claude mit Websuche, braucht ANTHROPIC_API_KEY, kostet pro Antwort)
+KI-Sichtbarkeit (fragt Claude mit Websuche, braucht ANTHROPIC_API_KEY, kostet pro Antwort;
+mit --model gpt-6-luna, gpt-6.2-sol oder gpt-6.3-astra antwortet ChatGPT über OPENAI_API_KEY)
   geo visibility <konfig.json>    Fragen stellen: wird die Marke genannt, zitiert, gefunden?
     --runs <n>                    Antworten pro Frage mit Websuche (Standard aus der Konfiguration, sonst 5)
     --recall-runs <n>             Antworten pro Frage ohne Websuche: was das Modell von sich aus weiss (Standard 3, 0 = aus)
@@ -550,6 +551,13 @@ async function runVisibilityCommand(argv: string[], io: Io): Promise<number> {
     const maxSearches = intOption(values['max-searches'], 'max-searches', 1, 10, 3);
     const engine = { provider: visibilityAskOverride ? 'test' : 'anthropic', model: used, tool: SEARCH_TOOL, effort, country };
     if (visibilityAskOverride) return { ask: visibilityAskOverride, judge: visibilityJudgeOverride ?? undefined, engine };
+    const { createOpenAiAsk, OPENAI_SEARCH_TOOL, providerOf } = await import('./visibility-ask-openai');
+    if (providerOf(used) === 'openai') {
+      // A GPT model answers; Claude still reads each answer a second time, if its key is there.
+      if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY ist nicht gesetzt; mit dem Schlüssel neu starten');
+      const judge = values['no-judge'] || !(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) ? undefined : createJudge({ model: DEFAULT_MODEL });
+      return { ask: createOpenAiAsk({ model: used, country }), judge, engine: { provider: 'openai', model: used, tool: OPENAI_SEARCH_TOOL, effort: 'default', country } };
+    }
     needKey();
     return { ask: createAsk({ model: used, effort, maxSearches, country }), judge: values['no-judge'] ? undefined : createJudge({ model: used }), engine };
   };
@@ -688,7 +696,7 @@ async function runVisibilityCommand(argv: string[], io: Io): Promise<number> {
   const { ask, judge, engine } = await engineFor(undefined, config.country);
   const quiet = values.json || values.snapshot === '-';
   const { answers, recall, usage } = await runVisibility({ config, ask, judge, concurrency: intOption(values.concurrency, 'concurrency', 1, 8, 3), onAnswer: progress });
-  const snapshot = buildVisibilitySnapshot({ config, answers, recall, usage, engine: { ...engine, provider: 'anthropic' }, analyzerVersion: VERSION, label: values.label });
+  const snapshot = buildVisibilitySnapshot({ config, answers, recall, usage, engine: { ...engine, provider: engine.provider === 'openai' ? 'openai' : 'anthropic' }, analyzerVersion: VERSION, label: values.label });
 
   if (values.snapshot) writeOut(values.snapshot, JSON.stringify(snapshot, null, 2), io);
   if (values.html) writeFileSync(values.html, generateVisibilityHtml(snapshot));

@@ -15,6 +15,7 @@
 - **Brand form filled by Claude:** On a new brand, entering a name or website and clicking “Ausfüllen” lets Claude research the brand with web search and propose spellings, domains, country, eight to ten questions and five to eight competitors with their domains. The proposal lands in the form for review; unusable parts are dropped first (invalid domains, a competitor that is the brand itself, questions that name the brand).
 
 - **Online checks are stored:** The check service writes every check into the Postgres database of the analytics API (`online_checks`): the address, the address after redirects, score, rating, category scores and finding keys, or the error code. No IP, no page content, no report. Rows older than 12 months are deleted daily. Without `DATABASE_URL` nothing is stored. The private dashboard shows them in a new "Online-Checks" section.
+- **AI visibility: ChatGPT as a second assistant:** With `OPENAI_API_KEY` a run can ask a GPT model through OpenAI's Responses API with web search instead of Claude (`--model gpt-6-luna`, `gpt-6.2-sol` or `gpt-6.3-astra`; in the app the run dialog lists them). The answer is read the same way: search queries, pages the search returned, cited pages, text. A run stays with one assistant, and a wave asks the one of its run. Claude still reads every answer a second time and helps set up a brand, so `ANTHROPIC_API_KEY` remains necessary in the app. The reasoning effort is the model's default. Not yet tried against the live API.
 
 ### Changed
 

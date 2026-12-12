@@ -160,7 +160,7 @@ export function RunProvider({
         <p className="mt-2 text-ink-2">
           {dialog?.into
             ? 'Eine Welle stellt dieselben Fragen noch einmal und fügt die Antworten dem gewählten Lauf an, mit demselben Modell. Am meisten bringt sie an einem anderen Tag: Antworten eines Tages stützen sich auf dieselben Suchergebnisse.'
-            : 'Jede Frage wird Claude mehrmals gestellt, mit Websuche und ohne. Antworten schwanken, darum zählt der Anteil über mehrere Antworten.'}
+            : 'Jede Frage wird dem gewählten Assistenten mehrmals gestellt, mit Websuche und ohne. Antworten schwanken, darum zählt der Anteil über mehrere Antworten.'}
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>

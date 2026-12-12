@@ -41,7 +41,7 @@ export default async function BrandOverview({ params, searchParams }: Props) {
         {config.prompts.length ? (
           <>
             <p className="mt-2 text-ink-2">
-              Ein Lauf stellt Claude jede der {config.prompts.length} Fragen mehrmals, mit Websuche und ohne. Er dauert einige Minuten und kostet pro Antwort; vor dem Start siehst du, wie viele Anfragen es sind.
+              Ein Lauf stellt einem KI-Assistenten (Claude oder ChatGPT) jede der {config.prompts.length} Fragen mehrmals, mit Websuche und ohne. Er dauert einige Minuten und kostet pro Antwort; vor dem Start siehst du, wie viele Anfragen es sind.
             </p>
             <div className="mt-5">
               <NewRunButton label="Ersten Lauf starten" />
