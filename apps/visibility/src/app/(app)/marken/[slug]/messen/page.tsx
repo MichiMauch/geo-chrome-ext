@@ -23,7 +23,7 @@ export default async function Measure({ params, searchParams }: Props) {
         otherwise={
           <section>
             <h2 className="text-xl font-bold">Die Messung läuft</h2>
-            <p className="mt-2 text-ink-2">Die Fragen werden gestellt, danach analysiert die App die Seiten. Du kannst die Seite verlassen und später zurückkommen; hier geht es weiter, sobald alles fertig ist.</p>
+            <p className="mt-2 text-ink-2">Die Fragen werden gestellt, danach analysiert die App die Seiten. Zum Schluss schreibt Claude einen Vorschlag für die Einschätzung. Du kannst die Seite verlassen und später zurückkommen.</p>
           </section>
         }
       >
@@ -64,10 +64,9 @@ export default async function Measure({ params, searchParams }: Props) {
               <p className="mt-2 text-ink-2">
                 {plural(s.summary.answers, 'Antwort', 'Antworten')} auf {plural(s.prompts.length, 'Frage', 'Fragen')} von {modelName(s.engine.model)}
                 {s.evidence?.pages ? `, ${plural(s.evidence.pages.length, 'Seite', 'Seiten')} analysiert` : ''}.{' '}
-                {s.reviewedAt ? 'Die Kontrolle ist gemacht.' : 'Als Nächstes kontrollierst du, was die Antworten über die Marke sagen.'}
               </p>
-              <Link href={s.reviewedAt ? `/marken/${slug}${q}` : `/marken/${slug}/pruefen${q}`} className="btn btn-primary mt-5">
-                {s.reviewedAt ? 'Zum Ergebnis' : 'Weiter: Kontrollieren'} <ArrowIcon />
+              <Link href={`/marken/${slug}${q}`} className="btn btn-primary mt-5">
+                Zum Ergebnis <ArrowIcon />
               </Link>
             </section>
 
@@ -116,7 +115,7 @@ export default async function Measure({ params, searchParams }: Props) {
                             <td className="px-4 py-2.5">{modelName(r.snapshot.engine.model)}</td>
                             <td className="num px-4 py-2.5 text-right">{r.snapshot.summary.answers}</td>
                             <td className="num px-4 py-2.5 text-right">{daysOf(r.snapshot).length}</td>
-                            <td className="num px-4 py-2.5 text-right">{r.snapshot.reviewedAt ? pct(r.snapshot.summary.visibility) : '–'}</td>
+                            <td className="num px-4 py-2.5 text-right">{pct(r.snapshot.summary.visibility)}</td>
                             <td className="px-4 py-2.5 text-right whitespace-nowrap">{shown ? <span className="text-quiet">wird angezeigt</span> : <Link href={`/marken/${slug}/messen?run=${encodeURIComponent(r.id)}`}>anzeigen</Link>}</td>
                           </tr>
                         );

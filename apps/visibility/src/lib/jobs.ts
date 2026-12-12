@@ -14,6 +14,7 @@ import {
   type VisibilitySnapshot,
 } from '@core/visibility';
 import { ANALYZER_VERSION, engineFor } from './engine';
+import { draftFor } from './assess';
 import { collectEvidenceIsolated, evidenceAvailable } from './evidence';
 import { store, type StoredRun } from './store';
 
@@ -187,6 +188,15 @@ export function startRun(slug: string, config: VisibilityConfig, model: string |
             }
           } catch (err) {
             console.error('evidence after run', job.id, err);
+          }
+        }
+        // Last, the proposal for the assessment, so that it is there when the result opens.
+        if (!into) {
+          try {
+            job.last = 'Einschätzung wird entworfen';
+            await draftFor(slug, runId);
+          } catch (err) {
+            console.error('assessment draft after run', job.id, err);
           }
         }
         return runId;

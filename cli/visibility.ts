@@ -254,6 +254,8 @@ export interface VisibilitySnapshot {
   /** Claim id (see claimsOf; derived from the sentence) → review. */
   claimReviews?: Record<string, ClaimReview>;
   appChecks?: AppCheck[];
+  /** A proposal for the assessment, written by a model from the run's figures; a person adopts or rewrites it. */
+  assessmentDraft?: { text: string; model: string; createdAt: string };
   /** When a person declared the review of this run finished. */
   reviewedAt?: string;
   evidence?: Evidence;
@@ -510,7 +512,7 @@ export function buildVisibilitySnapshot(input: {
   label?: string;
   createdAt?: string;
   /** What people added to an earlier state of this run. */
-  carry?: Pick<VisibilitySnapshot, 'assessment' | 'claimReviews' | 'appChecks' | 'reviewedAt' | 'evidence'>;
+  carry?: Pick<VisibilitySnapshot, 'assessment' | 'assessmentDraft' | 'claimReviews' | 'appChecks' | 'reviewedAt' | 'evidence'>;
 }): VisibilitySnapshot {
   const { config } = input;
   const tracked = [config.brand, ...config.competitors];
@@ -573,6 +575,7 @@ export function buildVisibilitySnapshot(input: {
     ...(config.recallRuns ? { recallRuns: config.recallRuns } : {}),
     ...(config.audiences?.length ? { audiences: config.audiences } : {}),
     ...(carry?.assessment ? { assessment: carry.assessment } : {}),
+    ...(carry?.assessmentDraft ? { assessmentDraft: carry.assessmentDraft } : {}),
     ...(carry?.claimReviews ? { claimReviews: carry.claimReviews } : {}),
     ...(carry?.appChecks ? { appChecks: carry.appChecks } : {}),
     ...(carry?.reviewedAt ? { reviewedAt: carry.reviewedAt } : {}),

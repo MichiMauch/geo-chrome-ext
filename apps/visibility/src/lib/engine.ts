@@ -9,7 +9,7 @@
 import 'server-only';
 import pkg from '../../../../package.json';
 import { loginConfigured } from '@/auth';
-import { createAsk, createJudge, createQuestions, createSuggest, DEFAULT_MODEL, MODELS, SEARCH_TOOL } from '@core/visibility-ask';
+import { createAsk, createAssess, createJudge, createQuestions, createSuggest, DEFAULT_MODEL, MODELS, SEARCH_TOOL, type Assess } from '@core/visibility-ask';
 import { createOpenAiAsk, OPENAI_MODELS, OPENAI_SEARCH_TOOL, providerOf } from '@core/visibility-ask-openai';
 import type { Ask, Judge, Suggest, VisibilityConfig, VisibilitySnapshot, WriteQuestions } from '@core/visibility';
 
@@ -108,4 +108,19 @@ export function questionWriter(): WriteQuestions {
   }
   needKey();
   return createQuestions({ model: helperModel, effort: 'low' });
+}
+
+/** Drafts the assessment of a run for a person to adopt or rewrite. */
+export function assessor(): Assess {
+  if (fake) {
+    return async () => {
+      await wait(600);
+      return {
+        text: 'Attrappe: Die Marke wird in einem Teil der Antworten genannt, ihre eigenen Seiten dienen aber selten als Quelle.\n\nAls Erstes empfehlen wir, die wichtigsten Seiten so zu überarbeiten, dass sie die gestellten Fragen direkt beantworten. Das Ergebnis ist eine erste Messung.',
+        model: 'fake',
+      };
+    };
+  }
+  needKey();
+  return createAssess({ model: helperModel });
 }

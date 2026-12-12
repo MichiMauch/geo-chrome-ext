@@ -7,6 +7,7 @@ import { cleanQuestions, cleanSuggestion, configOfSnapshot, DEFAULT_RECALL_RUNS,
 import { applyReview, briefFromForm, configFromForm, FormError, queriesOf, RUN_RE, SLUG_RE, slugify } from '@core/visibility-forms';
 import { EngineError, questionWriter, researcher } from '@/lib/engine';
 import { JobError, recovered, runningFor, startEvidence, startRun } from '@/lib/jobs';
+import { draftFor } from '@/lib/assess';
 import { currentUser } from '@/lib/session';
 import { store } from '@/lib/store';
 
@@ -139,6 +140,39 @@ export async function trackCompetitor(slug: string, name: string): Promise<Resul
     if (!clean) throw new ActionError('Name fehlt.');
     if ([config.brand, ...config.competitors].some((b) => b.name.toLowerCase() === clean.toLowerCase())) throw new ActionError(`${clean} steht schon auf der Liste.`);
     await store().saveBrand(slug, parseVisibilityConfig(JSON.stringify({ ...config, competitors: [...config.competitors, { name: clean }] }), 'Eingabe'));
+    revalidatePath(`/marken/${slug}`, 'layout');
+    return {};
+  });
+}
+
+/** Has Claude write a proposal for the assessment from the figures of the run. */
+export async function draftAssessment(slug: string, runId: string): Promise<Result<{ text: string }>> {
+  return guarded(async () => {
+    await brandOf(slug);
+    const run = await runOf(slug, runId);
+    let text: string;
+    try {
+      text = await draftFor(slug, run.id);
+    } catch (err) {
+      throw new ActionError(`Der Vorschlag konnte nicht geschrieben werden: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    revalidatePath(`/marken/${slug}`, 'layout');
+    return { text };
+  });
+}
+
+/** Puts the assessment into the customer report, as a person adopted or wrote it; empty text takes it out. */
+export async function saveAssessment(slug: string, runId: string, input: { text: string; author: string }): Promise<Result> {
+  return guarded(async () => {
+    await brandOf(slug);
+    if (runningFor(slug)) throw new ActionError('Für diese Marke läuft gerade etwas. Bitte danach speichern.');
+    const run = await runOf(slug, runId);
+    const text = String(input.text ?? '').trim().slice(0, 6000);
+    const author = String(input.author ?? '').trim().slice(0, 80);
+    const snapshot = { ...run.snapshot };
+    if (text) snapshot.assessment = { text, ...(author ? { author } : {}), updatedAt: new Date().toISOString() };
+    else delete snapshot.assessment;
+    await store().saveRun(slug, run.id, snapshot);
     revalidatePath(`/marken/${slug}`, 'layout');
     return {};
   });

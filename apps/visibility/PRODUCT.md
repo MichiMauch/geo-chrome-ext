@@ -54,7 +54,7 @@ Success is a NETNODE employee who gets from a customer's name to a report that h
 ## Product Principles
 
 1. **Say how sure it is.** A number without its range does not appear.
-2. **One step at a time.** Every brand follows the same four steps (Einrichten, Messen, Kontrollieren, Ergebnis). A page shows one thing to do and its button; the result opens when the steps before it are done. No lists of open points (user, 2026-12-12).
+2. **One step at a time.** Every brand follows the same three steps (Einrichten, Messen, Ergebnis); the review of the answers is voluntary, and Claude proposes the assessment, which a person adopts. A page shows one thing to do and its button; the result opens when the steps before it are done. No lists of open points (user, 2026-12-12).
 3. **Spending money is a decision.** Whatever starts paid requests says so and how many.
 4. **Explain in place.** No screen assumes the reader knows what "zitiert" or "Welle" means.
 5. **Nothing invented.** People's judgement and the model's reading are kept apart and labelled.

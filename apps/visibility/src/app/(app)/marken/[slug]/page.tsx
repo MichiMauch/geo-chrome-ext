@@ -3,6 +3,7 @@ import { audiencesOf, intervalFor, percent, type Interval } from '@core/visibili
 import { summaryOf } from '@core/visibility-client-report';
 import { measuresOf } from '@core/visibility-evidence';
 import { Bar, RangeBar, Share } from '@/components/measure';
+import { AssessmentBox } from '@/components/assessment-box';
 import { DownloadIcon, ExternalIcon } from '@/components/icons';
 import { TrackButton } from '@/components/track-button';
 import { Trend } from '@/components/trend';
@@ -96,6 +97,8 @@ export default async function BrandOverview({ params, searchParams }: Props) {
           </p>
         )}
       </section>
+
+      <AssessmentBox key={`${current.id}-${s.assessment?.updatedAt ?? ''}-${s.assessmentDraft?.createdAt ?? ''}`} slug={slug} runId={current.id} saved={s.assessment ? { text: s.assessment.text, author: s.assessment.author ?? '' } : null} draft={s.assessmentDraft?.text ?? null} />
 
       {runs.length > 1 && (
         <section aria-labelledby="h-trend">

@@ -1,4 +1,4 @@
-// The way from a brand to its result: four steps, one after the other. A
+// The way from a brand to its result: three steps, one after the other. A
 // brand (with the run shown) is at exactly one of them, and the pages lead
 // there: the result is shown once the steps before it are done.
 import { redirect } from 'next/navigation';
@@ -6,12 +6,11 @@ import { daysOf, type VisibilityConfig, type VisibilitySnapshot } from '@core/vi
 import { evidenceAvailable } from './evidence';
 import type { StoredRun } from './store';
 
-export type Stage = 'setup' | 'measure' | 'review' | 'result';
+export type Stage = 'setup' | 'measure' | 'result';
 
 export const STEPS: { id: Stage; path: string; label: string }[] = [
   { id: 'setup', path: '/einstellungen', label: 'Einrichten' },
   { id: 'measure', path: '/messen', label: 'Messen' },
-  { id: 'review', path: '/pruefen', label: 'Kontrollieren' },
   { id: 'result', path: '', label: 'Ergebnis' },
 ];
 
@@ -20,7 +19,6 @@ export function stageOf(config: VisibilityConfig, s: VisibilitySnapshot | null, 
   if (!config.prompts.length) return 'setup';
   if (!s || busy) return 'measure';
   if (!s.evidence?.pages && evidenceAvailable()) return 'measure';
-  if (!s.reviewedAt) return 'review';
   return 'result';
 }
 

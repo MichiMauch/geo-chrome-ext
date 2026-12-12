@@ -1,16 +1,16 @@
 import { claimsOf, firstMention } from '@core/visibility';
 import { samplePrompts } from '@core/visibility-forms';
 import { stripMarkdown } from '@core/markdown';
-import { redirect } from 'next/navigation';
 import { ReviewForm, type ReviewData } from '@/components/review-form';
 import { loadBrand, pickRun } from '@/lib/load';
+import { requireResult } from '@/lib/progress';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ run?: string | string[] }> };
 
 export default async function Review({ params, searchParams }: Props) {
-  const { slug, runs } = await loadBrand((await params).slug);
+  const { slug, config, runs, job } = await loadBrand((await params).slug);
   const { current } = pickRun(runs, (await searchParams).run);
-  if (!current) redirect(`/marken/${slug}/messen`);
+  requireResult(slug, config, current, Boolean(job));
   const s = current.snapshot;
   const checks = new Map((s.appChecks ?? []).map((c) => [c.promptId, c]));
   const initial: ReviewData = {
@@ -48,5 +48,5 @@ export default async function Review({ params, searchParams }: Props) {
     }),
   };
   // A new key when the run changes, so that the form starts from that run's state.
-  return <ReviewForm key={`${current.id}-${JSON.stringify(s.claimReviews ?? {}).length}-${s.assessment?.updatedAt ?? ''}`} slug={slug} runId={current.id} brand={s.brand.name} initial={initial} reviewed={Boolean(s.reviewedAt)} />;
+  return <ReviewForm key={`${current.id}-${JSON.stringify(s.claimReviews ?? {}).length}-${s.assessment?.updatedAt ?? ''}`} slug={slug} runId={current.id} brand={s.brand.name} initial={initial} />;
 }

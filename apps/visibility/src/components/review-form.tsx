@@ -30,15 +30,15 @@ const KINDS = [
   ['none', 'nicht die Marke gemeint'],
 ] as const;
 
-export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: string; runId: string; brand: string; initial: ReviewData; reviewed: boolean }) {
+export function ReviewForm({ slug, runId, brand, initial }: { slug: string; runId: string; brand: string; initial: ReviewData }) {
   const router = useRouter();
   const toast = useToast();
   const [data, setData] = useState(initial);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(false);
-  // One part at a time, in this order; the assessment comes last, when everything else has been read.
+  // One part at a time, in this order.
   const [part, setPart] = useState(0);
-  const PARTS = [`Aussagen über ${brand}`, 'Art der Nennung', 'Abgleich mit der App', 'Einschätzung'];
+  const PARTS = [`Aussagen über ${brand}`, 'Art der Nennung', 'Abgleich mit der App'];
 
   // Unsaved input is lost with the page; the browser asks before leaving.
   useEffect(() => {
@@ -93,12 +93,12 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
     <form onSubmit={submit} className="grid gap-10 pb-24">
       <section aria-labelledby="h-review" className="max-w-[75ch]">
         <p className="text-xs font-bold tracking-wide text-teal-ink uppercase">
-          Kontrollieren · Teil {part + 1} von {PARTS.length}
+          Kontrolle (freiwillig) · Teil {part + 1} von {PARTS.length}
         </p>
         <h2 id="h-review" className="sr-only">
           Kontrollieren
         </h2>
-        {part === 0 && <p className="mt-2 text-ink-2">Die Messung zählt, sie urteilt nicht. In vier kurzen Teilen liest du gegen, was die Antworten über {brand} sagen. Was du nicht beurteilen kannst, lässt du offen.</p>}
+        {part === 0 && <p className="mt-2 text-ink-2">Die Messung zählt, sie urteilt nicht. Wer will, liest hier in drei kurzen Teilen gegen, was die Antworten über {brand} sagen. Das Ergebnis und der Bericht gibt es auch ohne; was du hier korrigierst, fliesst in beide ein.</p>}
       </section>
 
       {part === 0 && (
@@ -221,29 +221,6 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
         </>
       )}
 
-      {part === 3 && (
-        <>
-      <section aria-labelledby="h-assessment" id="einschaetzung" className="max-w-[75ch] scroll-mt-6">
-        <h2 id="h-assessment" className="text-xl font-bold">
-          Einschätzung
-        </h2>
-        <p className="mt-1 text-ink-2">
-          Steht im Kundenbericht direkt nach der Zusammenfassung, unter «Was das für {brand} heisst». Was bedeuten die Zahlen für diesen Kunden, und was ist zuerst zu tun? Absätze mit einer Leerzeile trennen.
-        </p>
-        <label className="sr-only" htmlFor="assessment">
-          Einschätzung
-        </label>
-        <textarea id="assessment" className="input mt-4 min-h-44" maxLength={6000} value={data.assessment} onChange={(e) => change({ assessment: e.target.value })} />
-        <div className="mt-3 max-w-xs">
-          <label className="label" htmlFor="author">
-            Geschrieben von
-          </label>
-          <input id="author" className="input" maxLength={80} placeholder="Vorname Name" value={data.author} onChange={(e) => change({ author: e.target.value })} />
-        </div>
-      </section>
-        </>
-      )}
-
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-end gap-2.5 px-5 py-3">
           <span className="mr-auto text-sm text-quiet" aria-live="polite">
@@ -255,7 +232,7 @@ export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: st
             </button>
           )}
           <button type="submit" className="btn btn-primary" disabled={pending}>
-            {pending ? 'Wird gespeichert …' : part < PARTS.length - 1 ? `Weiter: ${PARTS[part + 1]}` : reviewed ? 'Speichern und zum Ergebnis' : 'Abschliessen und Ergebnis ansehen'}
+            {pending ? 'Wird gespeichert …' : part < PARTS.length - 1 ? `Weiter: ${PARTS[part + 1]}` : 'Speichern und zurück zum Ergebnis'}
           </button>
         </div>
       </div>

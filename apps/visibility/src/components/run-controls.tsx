@@ -295,7 +295,6 @@ function RunBarView({ runs, run }: { runs: RunOption[]; run: string | null }) {
 const STEPS = [
   { id: 'setup', path: '/einstellungen', label: 'Einrichten' },
   { id: 'measure', path: '/messen', label: 'Messen' },
-  { id: 'review', path: '/pruefen', label: 'Kontrollieren' },
   { id: 'result', path: '', label: 'Ergebnis' },
 ] as const;
 
@@ -304,6 +303,7 @@ const RESULTS = [
   ['/fragen', 'Antworten'],
   ['/quellen', 'Quellen'],
   ['/massnahmen', 'Massnahmen'],
+  ['/pruefen', 'Kontrolle (freiwillig)'],
 ] as const;
 
 type Stages = Record<string, string>;

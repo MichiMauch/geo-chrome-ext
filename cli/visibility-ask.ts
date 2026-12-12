@@ -428,3 +428,37 @@ export function createQuestions(options: Pick<AskOptions, 'model' | 'effort'>, c
     return questions.map((q) => ({ text: q.text, topic: q.topic, audience: q.audience, source: q.basis === 'query' ? 'Suchanfragen' : 'Recherche' }));
   };
 }
+
+const ASSESS_SYSTEM = `You draft the assessment in a report that a web agency writes for its customer. The report says how visible the customer's brand is in the answers of AI assistants. A person at the agency reads your draft, corrects it and puts their name under it.
+
+Write in German with Swiss spelling (ss, never ß). Two or three short paragraphs of plain text: no headings, no lists, no markdown, no dashes as punctuation. At most 160 words. Address the customer as "Sie".
+
+Say what the figures mean for this customer, where the brand drops out on the way into an answer, and what to do first. Use only the facts given. Invent no numbers, names, causes or promises. If the facts speak of few answers or of a single day, say that the result is a first reading. No advertising language, no superlatives.`;
+
+/** Writes a proposal for the assessment from the facts of a run. */
+export type Assess = (facts: string) => Promise<{ text: string; model: string }>;
+
+export function createAssess(options: Pick<AskOptions, 'model'>, client: Anthropic = new Anthropic()): Assess {
+  return async (facts) => {
+    let response: Anthropic.Beta.BetaMessage;
+    try {
+      response = await client.beta.messages.create({
+        model: options.model,
+        max_tokens: 2000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'medium' },
+        system: ASSESS_SYSTEM,
+        messages: [{ role: 'user', content: facts }],
+      });
+    } catch (err) {
+      fail(err, options.model);
+    }
+    const text = response.content
+      .map((block) => (block.type === 'text' ? block.text : ''))
+      .join('')
+      .trim();
+    if (!text) throw new Error('Claude hat keine Einschätzung geliefert, bitte erneut versuchen');
+    return { text: text.replace(/ß/g, 'ss'), model: response.model };
+  };
+}
