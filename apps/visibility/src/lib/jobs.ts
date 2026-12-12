@@ -14,7 +14,7 @@ import {
   type VisibilitySnapshot,
 } from '@core/visibility';
 import { ANALYZER_VERSION, engineFor } from './engine';
-import { collectEvidenceIsolated } from './evidence';
+import { collectEvidenceIsolated, evidenceAvailable } from './evidence';
 import { store, type StoredRun } from './store';
 
 export interface JobState {
@@ -170,6 +170,25 @@ export function startRun(slug: string, config: VisibilityConfig, model: string |
         await writing;
         const runId = await settleRun(slug, data);
         if (!runId) throw new Error(data.entries[0]?.entry.error ?? 'Keine Antwort erhalten');
+        // The page analysis belongs to the measurement: it follows a new run by itself.
+        // If it fails, the run stands and the analysis can be started by hand.
+        if (!into && evidenceAvailable()) {
+          try {
+            const run = (await store().listRuns(slug)).find((r) => r.id === runId);
+            if (run) {
+              Object.assign(job, { kind: 'evidence', unit: 'Seiten', total: 0, done: 0, last: '' });
+              const evidence = await collectEvidenceIsolated(run.snapshot, (pageUrl, done, total) => {
+                job.done = done;
+                job.total = total;
+                job.last = pageUrl.replace(/^https?:\/\//, '').slice(0, 80);
+              });
+              const current = (await store().listRuns(slug)).find((r) => r.id === runId) ?? run;
+              await store().saveRun(slug, runId, { ...current.snapshot, evidence });
+            }
+          } catch (err) {
+            console.error('evidence after run', job.id, err);
+          }
+        }
         return runId;
       })
       .finally(async () => {

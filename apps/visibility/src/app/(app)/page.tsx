@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { STEPS, stageOf } from '@/lib/progress';
 import { intervalFor } from '@core/visibility';
 import { ArrowIcon, PlusIcon } from '@/components/icons';
 import { RangeBar, Share } from '@/components/measure';
@@ -33,7 +34,7 @@ export default async function Brands() {
             ['Einrichten', 'Name oder Website genügt. Claude recherchiert die Marke, schlägt Zielgruppen, Themen und Mitbewerber vor und schreibt die Fragen; du passt an.'],
             ['Messen', 'Ein Lauf stellt jede Frage mehrmals einem KI-Assistenten. Er dauert einige Minuten und kostet pro Antwort; vor dem Start steht, wie viele Anfragen es sind. Danach analysiert die App die Seiten.'],
             ['Kontrollieren', 'Du liest gegen, was die Antworten über die Marke behaupten, und schreibst die Einschätzung.'],
-            ['Bericht', 'Du öffnest den Kundenbericht und speicherst ihn als PDF.'],
+            ['Ergebnis', 'Erst jetzt zeigt die App das Ergebnis. Von dort öffnest du den Kundenbericht und speicherst ihn als PDF.'],
           ].map(([title, text], i) => (
             <li key={title} className="grid grid-cols-[2rem_1fr] gap-x-3">
               <span className="num mt-0.5 flex size-7 items-center justify-center rounded-full bg-teal-wash text-sm font-bold text-teal-ink">{i + 1}</span>
@@ -69,8 +70,8 @@ export default async function Brands() {
             <tr>
               <th>Marke</th>
               <th className="w-[30%]">Genannt</th>
-              <th>Seit dem Lauf davor</th>
-              <th>Letzter Lauf</th>
+              <th>Seit der Messung davor</th>
+              <th>Letzte Messung</th>
               <th className="num">Umfang</th>
               <th>
                 <span className="sr-only">Öffnen</span>
@@ -79,8 +80,11 @@ export default async function Brands() {
           </thead>
           <tbody>
             {brands.map((b) => {
-              const range = b.last ? intervalFor(b.last, 'mentioned') : null;
-              const change = b.last ? changeSince(b.last, b.before) : null;
+              // The result of a brand is shown once its steps are done; until then the list names the step it is at.
+              const stage = stageOf(b.config, b.last, b.busy);
+              const ready = stage === 'result' && b.last;
+              const range = ready ? intervalFor(b.last!, 'mentioned') : null;
+              const change = ready ? changeSince(b.last!, b.before) : null;
               return (
                 <tr key={b.slug} className="group relative transition-colors hover:bg-ground">
                   <td>
@@ -90,19 +94,21 @@ export default async function Brands() {
                     <div className="text-[0.8125rem] text-quiet">{b.config.brand.domains?.[0] ?? 'ohne Domain'}</div>
                   </td>
                   <td>
-                    {b.last ? (
+                    {ready ? (
                       <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
                         <Share value={range} />
                         <RangeBar value={range} label="Genannt" />
                       </div>
                     ) : (
-                      <span className="text-quiet">Noch nicht gemessen</span>
+                      <span className="text-ink-2">
+                        Schritt {STEPS.findIndex((x) => x.id === stage) + 1} von {STEPS.length}: {STEPS.find((x) => x.id === stage)!.label}
+                      </span>
                     )}
                   </td>
                   <td>{b.busy ? <span className="tag tag-teal">Läuft gerade</span> : change && change.kind !== 'first' ? <span className={`tag ${CHANGE_TAG[change.kind]}`} title={change.text}>{change.label}</span> : <span className="text-quiet">–</span>}</td>
                   <td className="whitespace-nowrap text-ink-2">{b.last ? formatDate(b.last.createdAt) : '–'}</td>
                   <td className="num text-ink-2">
-                    {plural(b.config.prompts.length, 'Frage', 'Fragen')} · {plural(b.runs.length, 'Lauf', 'Läufe')}
+                    {plural(b.config.prompts.length, 'Frage', 'Fragen')} · {plural(b.runs.length, 'Messung', 'Messungen')}
                   </td>
                   <td className="w-8 text-quiet group-hover:text-teal-deep">
                     <ArrowIcon />

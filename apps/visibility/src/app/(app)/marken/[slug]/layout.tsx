@@ -5,7 +5,7 @@ import { BrandNav, JobPanel, RunBar, RunProvider } from '@/components/run-contro
 import { defaultModel, models } from '@/lib/engine';
 import { formatDateTime, modelName } from '@/lib/format';
 import { loadBrand } from '@/lib/load';
-import { stepsOf } from '@/lib/progress';
+import { stageOf } from '@/lib/progress';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { config } = await loadBrand((await params).slug);
@@ -18,9 +18,9 @@ export default async function BrandLayout({ children, params }: { children: Reac
     id: r.id,
     label: `${formatDateTime(r.snapshot.createdAt)} · ${modelName(r.snapshot.engine.model)} · ${r.snapshot.summary.answers} Antworten${r.snapshot.label ? ` · ${r.snapshot.label}` : ''}`,
   }));
-  // The state of the steps for every run, so that the navigation follows the chosen one.
+  // The step every run is at, so that the navigation follows the chosen one.
   const latest = runs.at(-1)?.id ?? '';
-  const progress = Object.fromEntries(runs.length ? runs.map((r) => [r.id, stepsOf(config, r.snapshot)]) : [['', stepsOf(config, null)]]);
+  const stages = Object.fromEntries(runs.length ? runs.map((r) => [r.id, stageOf(config, r.snapshot)]) : [['', stageOf(config, null)]]);
   const initialJob = job ? { id: job.id, kind: job.kind, unit: job.unit, total: job.total, done: job.done, last: job.last, status: job.status } : null;
   return (
     <RunProvider slug={slug} promptCount={config.prompts.length} defaults={{ runs: config.runs, recallRuns: config.recallRuns }} models={models} defaultModel={defaultModel} initialJob={initialJob}>
@@ -36,7 +36,7 @@ export default async function BrandLayout({ children, params }: { children: Reac
           <RunBar runs={options} />
         </div>
         <div className="mt-5">
-          <BrandNav slug={slug} progress={progress} latest={latest} />
+          <BrandNav slug={slug} stages={stages} latest={latest} />
         </div>
       </div>
       <JobPanel />

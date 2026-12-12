@@ -1,15 +1,15 @@
 import { duplicatePages, gapPages, ownPagesOf, sourceGroupsOf, sourceKindLabel, sourceKindOf } from '@core/visibility';
 import { Bar } from '@/components/measure';
-import { NoRun } from '@/components/no-run';
 import { bareUrl } from '@/lib/format';
 import { loadBrand, pickRun } from '@/lib/load';
+import { requireResult } from '@/lib/progress';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ run?: string | string[] }> };
 
 export default async function Sources({ params, searchParams }: Props) {
-  const { slug, runs } = await loadBrand((await params).slug);
+  const { slug, runs, config, job } = await loadBrand((await params).slug);
   const { current } = pickRun(runs, (await searchParams).run);
-  if (!current) return <NoRun slug={slug} what="Hier steht, auf welche Websites sich der Assistent stützt und welche eigenen Seiten er verwendet." />;
+  requireResult(slug, config, current, Boolean(job));
   const s = current.snapshot;
   const brand = s.brand.name;
   const groups = sourceGroupsOf(s);

@@ -254,6 +254,8 @@ export interface VisibilitySnapshot {
   /** Claim id (see claimsOf; derived from the sentence) → review. */
   claimReviews?: Record<string, ClaimReview>;
   appChecks?: AppCheck[];
+  /** When a person declared the review of this run finished. */
+  reviewedAt?: string;
   evidence?: Evidence;
   summary: {
     answers: number;
@@ -508,7 +510,7 @@ export function buildVisibilitySnapshot(input: {
   label?: string;
   createdAt?: string;
   /** What people added to an earlier state of this run. */
-  carry?: Pick<VisibilitySnapshot, 'assessment' | 'claimReviews' | 'appChecks' | 'evidence'>;
+  carry?: Pick<VisibilitySnapshot, 'assessment' | 'claimReviews' | 'appChecks' | 'reviewedAt' | 'evidence'>;
 }): VisibilitySnapshot {
   const { config } = input;
   const tracked = [config.brand, ...config.competitors];
@@ -573,6 +575,7 @@ export function buildVisibilitySnapshot(input: {
     ...(carry?.assessment ? { assessment: carry.assessment } : {}),
     ...(carry?.claimReviews ? { claimReviews: carry.claimReviews } : {}),
     ...(carry?.appChecks ? { appChecks: carry.appChecks } : {}),
+    ...(carry?.reviewedAt ? { reviewedAt: carry.reviewedAt } : {}),
     ...(carry?.evidence ? { evidence: carry.evidence } : {}),
     summary: {
       answers: ok.length,

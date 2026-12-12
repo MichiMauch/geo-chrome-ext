@@ -3,11 +3,9 @@
 // Where a person adds what no measurement can: the assessment, whether the
 // statements about the brand are true, a look at the kinds of mention and a
 // spot check against the assistant's own app.
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { saveReview } from '@/app/actions';
-import { ExternalIcon } from './icons';
 import { useToast } from './toast';
 
 export interface ReviewData {
@@ -32,7 +30,7 @@ const KINDS = [
   ['none', 'nicht die Marke gemeint'],
 ] as const;
 
-export function ReviewForm({ slug, runId, brand, initial }: { slug: string; runId: string; brand: string; initial: ReviewData }) {
+export function ReviewForm({ slug, runId, brand, initial, reviewed }: { slug: string; runId: string; brand: string; initial: ReviewData; reviewed: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [data, setData] = useState(initial);
@@ -55,10 +53,10 @@ export function ReviewForm({ slug, runId, brand, initial }: { slug: string; runI
   const kind = (index: number, patch: Partial<ReviewData['kinds'][number]>) => change({ kinds: data.kinds.map((k, i) => (i === index ? { ...k, ...patch } : k)) });
   const check = (promptId: string, text: string) => change({ appChecks: data.appChecks.map((c) => (c.promptId === promptId ? { ...c, text } : c)) });
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const save = async (finish: boolean) => {
     setPending(true);
     const result = await saveReview(slug, runId, {
+      finish,
       assessment: data.assessment,
       author: data.author,
       app: data.app,
@@ -69,8 +67,13 @@ export function ReviewForm({ slug, runId, brand, initial }: { slug: string; runI
     setPending(false);
     if (!result.ok) return toast(result.error, true);
     setDirty(false);
-    toast('Gespeichert. Der Kundenbericht zeigt den neuen Stand.');
+    if (finish) return router.push(`/marken/${slug}?run=${encodeURIComponent(runId)}`);
+    toast('Gespeichert.');
     router.refresh();
+  };
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    void save(false);
   };
 
   const openClaims = data.claims.filter((c) => c.verdict === 'open').length;
@@ -79,11 +82,11 @@ export function ReviewForm({ slug, runId, brand, initial }: { slug: string; runI
     <form onSubmit={submit} className="grid gap-10 pb-24">
       <section aria-labelledby="h-review" className="max-w-[75ch]">
         <h2 id="h-review" className="text-xl font-bold">
-          Schritt 3: Kontrollieren
+          Kontrollieren
         </h2>
         <p className="mt-2 text-ink-2">
           Die Messung zählt, sie urteilt nicht. Hier liest ein Mensch gegen: Stimmen die Aussagen über {brand}, hat das Modell die Nennungen richtig eingestuft, sagt die App dasselbe wie die Schnittstelle? Zum Schluss schreibst du die Einschätzung für den Bericht.
-          Du kannst jederzeit speichern und später weitermachen.
+          Geh die vier Teile von oben nach unten durch; mit dem Knopf unten rechts schliesst du ab und siehst das Ergebnis. Zwischenspeichern und später weitermachen geht jederzeit.
         </p>
       </section>
 
@@ -219,11 +222,11 @@ export function ReviewForm({ slug, runId, brand, initial }: { slug: string; runI
           <span className="mr-auto text-sm text-quiet" aria-live="polite">
             {dirty ? 'Ungespeicherte Änderungen' : 'Alles gespeichert'}
           </span>
-          <Link className="btn" href={`/marken/${slug}/bericht?run=${encodeURIComponent(runId)}`} target="_blank" rel="noopener">
-            Kundenbericht <ExternalIcon />
-          </Link>
-          <button type="submit" className="btn btn-primary" disabled={pending || !dirty}>
-            {pending ? 'Wird gespeichert …' : 'Speichern'}
+          <button type="submit" className="btn" disabled={pending || !dirty}>
+            Zwischenspeichern
+          </button>
+          <button type="button" className="btn btn-primary" disabled={pending} onClick={() => save(true)}>
+            {pending ? 'Wird gespeichert …' : reviewed ? 'Speichern und zum Ergebnis' : 'Kontrolle abschliessen und Ergebnis ansehen'}
           </button>
         </div>
       </div>

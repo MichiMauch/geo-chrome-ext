@@ -3,9 +3,9 @@ import type { AnswerEntry, PromptResult } from '@core/visibility';
 import { renderMarkdown } from '@core/markdown';
 import { ChevronIcon } from '@/components/icons';
 import { Dots } from '@/components/measure';
-import { NoRun } from '@/components/no-run';
 import { bareUrl, formatDateTime } from '@/lib/format';
 import { loadBrand, pickRun } from '@/lib/load';
+import { requireResult } from '@/lib/progress';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ run?: string | string[]; zeige?: string }> };
 
@@ -67,10 +67,10 @@ function Answer({ a, hasDomain }: { a: AnswerEntry; hasDomain: boolean }) {
 }
 
 export default async function Questions({ params, searchParams }: Props) {
-  const { slug, runs } = await loadBrand((await params).slug);
+  const { slug, runs, config, job } = await loadBrand((await params).slug);
   const query = await searchParams;
   const { current } = pickRun(runs, query.run);
-  if (!current) return <NoRun slug={slug} what="Hier steht jede Frage mit allen Antworten, die der Assistent gegeben hat." />;
+  requireResult(slug, config, current, Boolean(job));
   const s = current.snapshot;
   const hasDomain = (s.brand.domains ?? []).length > 0;
   const gapsOnly = query.zeige === 'luecken';

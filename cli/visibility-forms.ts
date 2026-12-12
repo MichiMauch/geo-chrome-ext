@@ -136,6 +136,7 @@ export function applyReview(before: VisibilitySnapshot, body: Record<string, unk
   const text = str(body.assessment, 6000);
   if (text) s.assessment = { text, ...(str(body.author, 80) ? { author: str(body.author, 80) } : {}), updatedAt: text === before.assessment?.text ? before.assessment.updatedAt : now };
   else delete s.assessment;
+  if (body.finish === true) s.reviewedAt = now;
 
   const known = new Set(claimsOf(s).map((c) => c.id));
   const reviews: Record<string, ClaimReview> = {};

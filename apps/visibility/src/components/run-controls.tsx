@@ -9,7 +9,7 @@ import { createContext, Suspense, useCallback, useContext, useEffect, useRef, us
 import { beginEvidence, beginRun } from '@/app/actions';
 import { Dialog } from './dialog';
 import { CheckIcon, ChevronIcon, PlusIcon } from './icons';
-import { STEPS, type ActionId, type StepState } from '@/lib/progress';
+
 import { useToast } from './toast';
 
 export interface RunOption {
@@ -39,7 +39,7 @@ interface Controls {
 const Context = createContext<Controls>({ busy: false, job: null, openRun: () => undefined, startEvidence: () => undefined });
 export const useRunControls = () => useContext(Context);
 
-const KIND = { run: 'Lauf', wave: 'Welle', evidence: 'Seitenanalyse' } as const;
+const KIND = { run: 'Messung', wave: 'Welle', evidence: 'Seitenanalyse' } as const;
 
 export function RunProvider({
   slug,
@@ -89,9 +89,9 @@ export function RunProvider({
             setJob(state);
             if (state.status === 'done') {
               following.current = null;
-              toast(`${KIND[state.kind]} abgeschlossen.`);
+              toast(state.kind === 'wave' ? 'Welle abgeschlossen.' : 'Messung abgeschlossen.');
               setJob(null);
-              if (state.runId) router.push(`${window.location.pathname}?run=${encodeURIComponent(state.runId)}`);
+              if (state.runId) router.push(`/marken/${slug}/messen?run=${encodeURIComponent(state.runId)}`);
               router.refresh();
               return;
             }
@@ -110,7 +110,7 @@ export function RunProvider({
       };
       void tick();
     },
-    [router, toast]
+    [router, toast, slug]
   );
 
   useEffect(() => {
@@ -157,7 +157,7 @@ export function RunProvider({
   return (
     <Context.Provider value={{ busy: Boolean(busy), job, openRun, startEvidence }}>
       {children}
-      <Dialog open={dialog !== null} onClose={() => setDialog(null)} title={dialog?.into ? 'Welle hinzufügen' : 'Neuen Lauf starten'}>
+      <Dialog open={dialog !== null} onClose={() => setDialog(null)} title={dialog?.into ? 'Welle hinzufügen' : 'Messung starten'}>
         <p className="mt-2 text-ink-2">
           {dialog?.into
             ? 'Eine Welle stellt dieselben Fragen noch einmal und fügt die Antworten dem gewählten Lauf an, mit demselben Modell. Am meisten bringt sie an einem anderen Tag: Antworten eines Tages stützen sich auf dieselben Suchergebnisse.'
@@ -208,7 +208,7 @@ export function RunProvider({
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" disabled={!valid || pending} onClick={confirm}>
-            {pending ? 'Wird gestartet …' : dialog?.into ? 'Welle starten' : 'Lauf starten'}
+            {pending ? 'Wird gestartet …' : dialog?.into ? 'Welle starten' : 'Messung starten'}
           </button>
         </div>
       </Dialog>
@@ -255,7 +255,7 @@ function RunBarView({ runs, run }: { runs: RunOption[]; run: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const current = runs.find((r) => r.id === run)?.id ?? runs.at(-1)?.id;
-  if (!current) return null;
+  if (!current || runs.length < 2) return null;
   return (
     <div>
       <label className="label" htmlFor="run-pick">
@@ -272,6 +272,13 @@ function RunBarView({ runs, run }: { runs: RunOption[]; run: string | null }) {
   );
 }
 
+const STEPS = [
+  { id: 'setup', path: '/einstellungen', label: 'Einrichten' },
+  { id: 'measure', path: '/messen', label: 'Messen' },
+  { id: 'review', path: '/pruefen', label: 'Kontrollieren' },
+  { id: 'result', path: '', label: 'Ergebnis' },
+] as const;
+
 const RESULTS = [
   ['', 'Übersicht'],
   ['/fragen', 'Antworten'],
@@ -279,10 +286,10 @@ const RESULTS = [
   ['/massnahmen', 'Massnahmen'],
 ] as const;
 
-type Progress = Record<string, StepState[]>;
+type Stages = Record<string, string>;
 
-/** The brand's navigation: the four steps in their order, then the results. The chosen run travels along. */
-export function BrandNav(props: { slug: string; progress: Progress; latest: string }) {
+/** The brand's navigation: four steps in their order. A step opens once the one before it is done; the result has its pages. */
+export function BrandNav(props: { slug: string; stages: Stages; latest: string }) {
   return (
     <Suspense fallback={<BrandNavView {...props} run={null} />}>
       <BrandNavFromAddress {...props} />
@@ -290,73 +297,79 @@ export function BrandNav(props: { slug: string; progress: Progress; latest: stri
   );
 }
 
-function BrandNavFromAddress(props: { slug: string; progress: Progress; latest: string }) {
+function BrandNavFromAddress(props: { slug: string; stages: Stages; latest: string }) {
   return <BrandNavView {...props} run={useSearchParams().get('run')} />;
 }
 
-function BrandNavView({ slug, progress, latest, run }: { slug: string; progress: Progress; latest: string; run: string | null }) {
+function BrandNavView({ slug, stages, latest, run }: { slug: string; stages: Stages; latest: string; run: string | null }) {
   const pathname = usePathname();
+  const { busy } = useRunControls();
   const base = `/marken/${slug}`;
-  const states = progress[run ?? ''] ?? progress[latest] ?? [];
+  // While something runs, the brand is at "Messen", whatever the page was rendered with.
+  const stage = busy ? 'measure' : (stages[run ?? ''] ?? stages[latest] ?? 'setup');
+  const at = STEPS.findIndex((x) => x.id === stage);
   const to = (path: string) => (run ? `${base}${path}?run=${encodeURIComponent(run)}` : `${base}${path}`);
+  const onResult = RESULTS.some(([path]) => pathname === `${base}${path}`);
   return (
-    <div className="grid gap-4">
-      <nav aria-label="Ablauf">
-        <p className="mb-1.5 text-xs font-bold tracking-wide text-quiet uppercase">Ablauf</p>
-        <ol className="flex flex-wrap items-stretch gap-x-1 gap-y-2">
+    <div className="grid gap-3">
+      <nav aria-label="Ablauf" className={onResult && stage === 'result' ? '' : 'pb-5'}>
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-2">
           {STEPS.map((step, i) => {
-            const state = states.find((x) => x.id === step.id);
-            const active = pathname === `${base}${step.path}`;
-            const done = state?.state === 'done';
-            const locked = state?.state === 'locked';
-            const note = locked ? (step.id === 'measure' ? 'braucht Fragen' : 'braucht einen Lauf') : done ? (step.id === 'report' ? 'bereit' : 'erledigt') : `${state?.open ?? 0} offen`;
+            const shown = step.id === 'result' ? onResult : pathname === `${base}${step.path}`;
+            const done = i < at;
+            const locked = i > at;
+            const inner = (
+              <>
+                <span className={`num flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${done ? 'bg-good text-white' : shown || i === at ? 'bg-teal-deep text-white' : 'bg-sunk text-quiet'}`}>
+                  {done ? <CheckIcon width={12} height={12} strokeWidth={2.4} /> : i + 1}
+                </span>
+                <span className="font-semibold">{step.label}</span>
+              </>
+            );
+            const box = `flex items-center gap-2.5 rounded-(--radius-control) border px-3 py-2 text-sm no-underline transition-colors ${shown ? 'border-teal-deep bg-teal-wash/60 text-ink' : 'border-line bg-surface text-ink'}`;
             return (
               <li key={step.id} className="flex items-center gap-1">
                 {i > 0 && <ChevronIcon className="text-line-strong" width={14} height={14} aria-hidden="true" />}
-                <Link
-                  href={to(step.path)}
-                  aria-current={active ? 'page' : undefined}
-                  title={step.what}
-                  className={`flex items-center gap-2.5 rounded-(--radius-control) border px-3 py-2 text-sm no-underline transition-colors ${active ? 'border-teal-deep bg-teal-wash/60 text-ink' : 'border-line bg-surface text-ink hover:border-line-strong'} ${locked && !active ? 'opacity-60' : ''}`}
-                >
-                  <span className={`num flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${done ? 'bg-good text-white' : active ? 'bg-teal-deep text-white' : 'bg-sunk text-ink-2'}`}>
-                    {done ? <CheckIcon width={12} height={12} strokeWidth={2.4} /> : i + 1}
+                {locked ? (
+                  <span className={`${box} text-quiet opacity-60`} aria-disabled="true" title="Kommt nach dem Schritt davor">
+                    {inner}
                   </span>
-                  <span>
-                    <span className="block leading-tight font-semibold">{step.label}</span>
-                    <span className="block text-xs leading-tight text-quiet">{note}</span>
-                  </span>
-                </Link>
+                ) : (
+                  <Link href={to(step.path)} aria-current={shown ? 'step' : undefined} className={`${box} hover:border-line-strong`}>
+                    {inner}
+                  </Link>
+                )}
               </li>
             );
           })}
         </ol>
       </nav>
-      <nav aria-label="Ergebnisse" className="-mb-px flex items-center gap-1 overflow-x-auto">
-        <span className="mr-2 text-xs font-bold tracking-wide text-quiet uppercase">Ergebnisse</span>
-        {RESULTS.map(([path, label]) => {
-          const active = pathname === `${base}${path}`;
-          return (
-            <Link
-              key={path}
-              href={to(path)}
-              aria-current={active ? 'page' : undefined}
-              className={`border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap no-underline transition-colors ${active ? 'border-teal-deep text-ink' : 'border-transparent text-quiet hover:border-line-strong hover:text-ink'}`}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
+      {onResult && stage === 'result' && (
+        <nav aria-label="Ergebnis" className="-mb-px flex items-center gap-1 overflow-x-auto">
+          {RESULTS.map(([path, label]) => {
+            const active = pathname === `${base}${path}`;
+            return (
+              <Link
+                key={path}
+                href={to(path)}
+                aria-current={active ? 'page' : undefined}
+                className={`border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap no-underline transition-colors ${active ? 'border-teal-deep text-ink' : 'border-transparent text-quiet hover:border-line-strong hover:text-ink'}`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
 
 /** A button that starts the page analysis for a run. */
-export function EvidenceButton({ runId, again }: { runId: string; again: boolean }) {
+export function EvidenceButton({ runId, again, primary = false }: { runId: string; again: boolean; primary?: boolean }) {
   const { busy, startEvidence } = useRunControls();
   return (
-    <button type="button" className="btn btn-small" disabled={busy} onClick={() => startEvidence(runId)}>
+    <button type="button" className={primary ? 'btn btn-primary' : 'btn btn-small'} disabled={busy} onClick={() => startEvidence(runId)}>
       {again ? 'Neu analysieren' : 'Seiten analysieren'}
     </button>
   );
@@ -371,26 +384,17 @@ export function WaveButton({ runId }: { runId: string }) {
   );
 }
 
-export function NewRunButton({ label = 'Lauf starten', quiet = false }: { label?: string; quiet?: boolean }) {
+export function NewRunButton({ label = 'Messung starten', quiet = false }: { label?: string; quiet?: boolean }) {
   const { busy, openRun } = useRunControls();
   return (
     <button type="button" className={quiet ? 'btn' : 'btn btn-primary'} disabled={busy} onClick={() => openRun()}>
-      <PlusIcon /> {label}
+      {!quiet ? null : <PlusIcon />} {label}
     </button>
   );
 }
 
-/** The button that does what an open item of the checklist asks for. */
-export function ItemAction({ slug, runId, action, evidence }: { slug: string; runId: string | null; action?: ActionId; evidence: boolean }) {
-  const q = runId ? `?run=${encodeURIComponent(runId)}` : '';
-  const base = `/marken/${slug}`;
-  if (action === 'questions') return <Link className="btn btn-small" href={`${base}/einstellungen`}>Fragen bearbeiten</Link>;
-  if (action === 'run') return <NewRunButton label="Ersten Lauf starten" />;
-  if (!runId) return null;
-  if (action === 'wave') return <WaveButton runId={runId} />;
-  if (action === 'evidence') return evidence ? <EvidenceButton runId={runId} again={false} /> : null;
-  if (action === 'claims') return <Link className="btn btn-small" href={`${base}/pruefen${q}#aussagen`}>Aussagen kontrollieren</Link>;
-  if (action === 'app') return <Link className="btn btn-small" href={`${base}/pruefen${q}#app`}>Stichprobe machen</Link>;
-  if (action === 'assessment') return <Link className="btn btn-small" href={`${base}/pruefen${q}#einschaetzung`}>Einschätzung schreiben</Link>;
-  return null;
+/** Renders its children only while nothing is running for the brand. */
+export function WhenIdle({ children, otherwise = null }: { children: ReactNode; otherwise?: ReactNode }) {
+  const { busy } = useRunControls();
+  return <>{busy ? otherwise : children}</>;
 }

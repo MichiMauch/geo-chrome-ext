@@ -188,9 +188,9 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
     setSaving(false);
     if (!result.ok) return toast(result.error, true);
     setDirty(false);
-    toast(slug ? 'Gespeichert.' : 'Marke angelegt. Als Nächstes: den ersten Lauf starten.');
-    if (slug) router.refresh();
-    else router.push(`/marken/${result.slug}`);
+    toast(slug ? 'Gespeichert.' : 'Marke angelegt. Als Nächstes: messen.');
+    if (slug && hasRuns) router.refresh();
+    else router.push(`/marken/${result.slug}/messen`);
   };
 
   const audienceNames = form.audiences.map((a) => a.name.trim()).filter(Boolean);
@@ -456,7 +456,7 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
               Abbrechen
             </Link>
             <button type="submit" className="btn btn-primary" disabled={saving || busy || (Boolean(slug) && !dirty)}>
-              {saving ? 'Wird gespeichert …' : slug ? 'Speichern' : 'Marke anlegen'}
+              {saving ? 'Wird gespeichert …' : !slug ? 'Marke anlegen und weiter' : hasRuns ? 'Speichern' : 'Speichern und weiter'}
             </button>
           </div>
         </div>

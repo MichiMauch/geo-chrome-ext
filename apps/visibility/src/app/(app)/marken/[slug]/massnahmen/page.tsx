@@ -1,18 +1,18 @@
 import { EFFORT, measuresOf, OWNER } from '@core/visibility-evidence';
 import { recommendationsOf } from '@core/visibility-client-report';
 import { DownloadIcon } from '@/components/icons';
-import { NoRun } from '@/components/no-run';
 import { EvidenceButton } from '@/components/run-controls';
 import { evidenceAvailable } from '@/lib/evidence';
 import { bareUrl, formatDateTime } from '@/lib/format';
 import { loadBrand, pickRun } from '@/lib/load';
+import { requireResult } from '@/lib/progress';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ run?: string | string[] }> };
 
 export default async function Measures({ params, searchParams }: Props) {
-  const { slug, runs } = await loadBrand((await params).slug);
+  const { slug, runs, config, job } = await loadBrand((await params).slug);
   const { current } = pickRun(runs, (await searchParams).run);
-  if (!current) return <NoRun slug={slug} what="Hier steht, was an den eigenen Seiten zu tun ist, damit der Assistent sie findet und zitiert." />;
+  requireResult(slug, config, current, Boolean(job));
   const s = current.snapshot;
   const measures = measuresOf(s);
   const recommendations = recommendationsOf(s);
