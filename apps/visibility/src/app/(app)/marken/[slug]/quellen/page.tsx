@@ -26,7 +26,7 @@ export default async function Sources({ params, searchParams }: Props) {
             Worauf sich die Antworten stützen
           </h2>
           <p className="help max-w-[60ch]">
-            Anteil der Zitate nach Art der Website.{s.evidence?.sourceKinds ? '' : ' Fein eingeordnet wird mit «Seiten prüfen» unter Massnahmen; bis dahin greifen nur die sicheren Regeln (eigene Seiten, Mitbewerber, Behörden, Wikipedia).'}
+            Anteil der Zitate nach Art der Website.{s.evidence?.sourceKinds ? '' : ' Fein eingeordnet wird mit «Seiten analysieren» im Schritt Messen; bis dahin greifen nur die sicheren Regeln (eigene Seiten, Mitbewerber, Behörden, Wikipedia).'}
           </p>
           {groups.length ? (
             <ul className="mt-4 grid gap-3">
@@ -89,7 +89,7 @@ export default async function Sources({ params, searchParams }: Props) {
           <h2 id="h-gaps" className="text-lg font-bold">
             Wer statt {brand} zitiert wird
           </h2>
-          <p className="help max-w-[65ch]">Bei diesen Fragen wurde {brand} nie genannt. Die Seiten darunter dienten stattdessen als Quelle. «Seiten prüfen» unter Massnahmen zeigt, was sie besser machen.</p>
+          <p className="help max-w-[65ch]">Bei diesen Fragen wurde {brand} nie genannt. Die Seiten darunter dienten stattdessen als Quelle. «Seiten analysieren» im Schritt Messen zeigt, was sie besser machen.</p>
           <ul className="mt-4 grid gap-5 lg:grid-cols-2">
             {gaps.map((g) => (
               <li key={g.prompt.id}>

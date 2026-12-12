@@ -8,7 +8,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { beginEvidence, beginRun } from '@/app/actions';
 import { Dialog } from './dialog';
-import { ExternalIcon, PlusIcon } from './icons';
+import { CheckIcon, ChevronIcon, PlusIcon } from './icons';
+import { STEPS, type ActionId, type StepState } from '@/lib/progress';
 import { useToast } from './toast';
 
 export interface RunOption {
@@ -38,7 +39,7 @@ interface Controls {
 const Context = createContext<Controls>({ busy: false, job: null, openRun: () => undefined, startEvidence: () => undefined });
 export const useRunControls = () => useContext(Context);
 
-const KIND = { run: 'Lauf', wave: 'Welle', evidence: 'Seitenprüfung' } as const;
+const KIND = { run: 'Lauf', wave: 'Welle', evidence: 'Seitenanalyse' } as const;
 
 export function RunProvider({
   slug,
@@ -236,8 +237,8 @@ export function JobPanel() {
   );
 }
 
-/** The run picker and the actions on the chosen run, in the brand's header. */
-export function RunBar(props: { slug: string; runs: RunOption[]; hasPrompts: boolean }) {
+/** Which run the brand's pages show. */
+export function RunBar(props: { runs: RunOption[] }) {
   // Until the address is known on the client, the latest run stands in: same size, no jump.
   return (
     <Suspense fallback={<RunBarView {...props} run={null} />}>
@@ -246,97 +247,117 @@ export function RunBar(props: { slug: string; runs: RunOption[]; hasPrompts: boo
   );
 }
 
-function RunBarFromAddress(props: { slug: string; runs: RunOption[]; hasPrompts: boolean }) {
+function RunBarFromAddress(props: { runs: RunOption[] }) {
   return <RunBarView {...props} run={useSearchParams().get('run')} />;
 }
 
-function RunBarView({ slug, runs, hasPrompts, run }: { slug: string; runs: RunOption[]; hasPrompts: boolean; run: string | null }) {
+function RunBarView({ runs, run }: { runs: RunOption[]; run: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { busy, openRun } = useRunControls();
   const current = runs.find((r) => r.id === run)?.id ?? runs.at(-1)?.id;
+  if (!current) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      {runs.length > 0 && current && (
-        <>
-          <label className="sr-only" htmlFor="run-pick">
-            Lauf
-          </label>
-          <select id="run-pick" className="input w-full min-w-0 sm:w-auto sm:max-w-full" value={current} onChange={(e) => router.push(`${pathname}?run=${encodeURIComponent(e.target.value)}`)}>
-            {[...runs].reverse().map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-          <Link className="btn" href={`/marken/${slug}/bericht?run=${encodeURIComponent(current)}`} target="_blank" rel="noopener">
-            Kundenbericht <ExternalIcon />
-          </Link>
-          <button type="button" className="btn" disabled={busy} onClick={() => openRun(current)}>
-            Welle hinzufügen
-          </button>
-        </>
-      )}
-      {runs.length > 0 && (
-        <button type="button" className="btn btn-primary" disabled={busy || !hasPrompts} onClick={() => openRun()}>
-          <PlusIcon /> Neuer Lauf
-        </button>
-      )}
+    <div>
+      <label className="label" htmlFor="run-pick">
+        Angezeigter Lauf
+      </label>
+      <select id="run-pick" className="input w-full min-w-0 sm:w-auto sm:max-w-full" value={current} onChange={(e) => router.push(`${pathname}?run=${encodeURIComponent(e.target.value)}`)}>
+        {[...runs].reverse().map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
 
-const TABS = [
+const RESULTS = [
   ['', 'Übersicht'],
-  ['/fragen', 'Fragen'],
+  ['/fragen', 'Antworten'],
   ['/quellen', 'Quellen'],
   ['/massnahmen', 'Massnahmen'],
-  ['/pruefen', 'Prüfen'],
-  ['/einstellungen', 'Marke bearbeiten'],
 ] as const;
 
-/** The brand's tabs; the chosen run travels with them. */
-export function Tabs({ slug }: { slug: string }) {
+type Progress = Record<string, StepState[]>;
+
+/** The brand's navigation: the four steps in their order, then the results. The chosen run travels along. */
+export function BrandNav(props: { slug: string; progress: Progress; latest: string }) {
   return (
-    <Suspense fallback={<TabsView slug={slug} run={null} />}>
-      <TabsFromAddress slug={slug} />
+    <Suspense fallback={<BrandNavView {...props} run={null} />}>
+      <BrandNavFromAddress {...props} />
     </Suspense>
   );
 }
 
-function TabsFromAddress({ slug }: { slug: string }) {
-  return <TabsView slug={slug} run={useSearchParams().get('run')} />;
+function BrandNavFromAddress(props: { slug: string; progress: Progress; latest: string }) {
+  return <BrandNavView {...props} run={useSearchParams().get('run')} />;
 }
 
-function TabsView({ slug, run }: { slug: string; run: string | null }) {
+function BrandNavView({ slug, progress, latest, run }: { slug: string; progress: Progress; latest: string; run: string | null }) {
   const pathname = usePathname();
   const base = `/marken/${slug}`;
+  const states = progress[run ?? ''] ?? progress[latest] ?? [];
+  const to = (path: string) => (run ? `${base}${path}?run=${encodeURIComponent(run)}` : `${base}${path}`);
   return (
-    <nav aria-label="Bereiche der Marke" className="-mb-px flex gap-1 overflow-x-auto">
-      {TABS.map(([path, label]) => {
-        const href = `${base}${path}`;
-        const active = pathname === href;
-        return (
-          <Link
-            key={path}
-            href={run ? `${href}?run=${encodeURIComponent(run)}` : href}
-            aria-current={active ? 'page' : undefined}
-            className={`border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap no-underline transition-colors ${active ? 'border-teal-deep text-ink' : 'border-transparent text-quiet hover:border-line-strong hover:text-ink'}`}
-          >
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="grid gap-4">
+      <nav aria-label="Ablauf">
+        <p className="mb-1.5 text-xs font-bold tracking-wide text-quiet uppercase">Ablauf</p>
+        <ol className="flex flex-wrap items-stretch gap-x-1 gap-y-2">
+          {STEPS.map((step, i) => {
+            const state = states.find((x) => x.id === step.id);
+            const active = pathname === `${base}${step.path}`;
+            const done = state?.state === 'done';
+            const locked = state?.state === 'locked';
+            const note = locked ? (step.id === 'measure' ? 'braucht Fragen' : 'braucht einen Lauf') : done ? (step.id === 'report' ? 'bereit' : 'erledigt') : `${state?.open ?? 0} offen`;
+            return (
+              <li key={step.id} className="flex items-center gap-1">
+                {i > 0 && <ChevronIcon className="text-line-strong" width={14} height={14} aria-hidden="true" />}
+                <Link
+                  href={to(step.path)}
+                  aria-current={active ? 'page' : undefined}
+                  title={step.what}
+                  className={`flex items-center gap-2.5 rounded-(--radius-control) border px-3 py-2 text-sm no-underline transition-colors ${active ? 'border-teal-deep bg-teal-wash/60 text-ink' : 'border-line bg-surface text-ink hover:border-line-strong'} ${locked && !active ? 'opacity-60' : ''}`}
+                >
+                  <span className={`num flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${done ? 'bg-good text-white' : active ? 'bg-teal-deep text-white' : 'bg-sunk text-ink-2'}`}>
+                    {done ? <CheckIcon width={12} height={12} strokeWidth={2.4} /> : i + 1}
+                  </span>
+                  <span>
+                    <span className="block leading-tight font-semibold">{step.label}</span>
+                    <span className="block text-xs leading-tight text-quiet">{note}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      <nav aria-label="Ergebnisse" className="-mb-px flex items-center gap-1 overflow-x-auto">
+        <span className="mr-2 text-xs font-bold tracking-wide text-quiet uppercase">Ergebnisse</span>
+        {RESULTS.map(([path, label]) => {
+          const active = pathname === `${base}${path}`;
+          return (
+            <Link
+              key={path}
+              href={to(path)}
+              aria-current={active ? 'page' : undefined}
+              className={`border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap no-underline transition-colors ${active ? 'border-teal-deep text-ink' : 'border-transparent text-quiet hover:border-line-strong hover:text-ink'}`}
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
 
-/** A button that starts the page check for a run. */
+/** A button that starts the page analysis for a run. */
 export function EvidenceButton({ runId, again }: { runId: string; again: boolean }) {
   const { busy, startEvidence } = useRunControls();
   return (
     <button type="button" className="btn btn-small" disabled={busy} onClick={() => startEvidence(runId)}>
-      {again ? 'Neu prüfen' : 'Seiten prüfen'}
+      {again ? 'Neu analysieren' : 'Seiten analysieren'}
     </button>
   );
 }
@@ -350,11 +371,26 @@ export function WaveButton({ runId }: { runId: string }) {
   );
 }
 
-export function NewRunButton({ label = 'Lauf starten' }: { label?: string }) {
+export function NewRunButton({ label = 'Lauf starten', quiet = false }: { label?: string; quiet?: boolean }) {
   const { busy, openRun } = useRunControls();
   return (
-    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => openRun()}>
-      {label}
+    <button type="button" className={quiet ? 'btn' : 'btn btn-primary'} disabled={busy} onClick={() => openRun()}>
+      <PlusIcon /> {label}
     </button>
   );
+}
+
+/** The button that does what an open item of the checklist asks for. */
+export function ItemAction({ slug, runId, action, evidence }: { slug: string; runId: string | null; action?: ActionId; evidence: boolean }) {
+  const q = runId ? `?run=${encodeURIComponent(runId)}` : '';
+  const base = `/marken/${slug}`;
+  if (action === 'questions') return <Link className="btn btn-small" href={`${base}/einstellungen`}>Fragen bearbeiten</Link>;
+  if (action === 'run') return <NewRunButton label="Ersten Lauf starten" />;
+  if (!runId) return null;
+  if (action === 'wave') return <WaveButton runId={runId} />;
+  if (action === 'evidence') return evidence ? <EvidenceButton runId={runId} again={false} /> : null;
+  if (action === 'claims') return <Link className="btn btn-small" href={`${base}/pruefen${q}#aussagen`}>Aussagen kontrollieren</Link>;
+  if (action === 'app') return <Link className="btn btn-small" href={`${base}/pruefen${q}#app`}>Stichprobe machen</Link>;
+  if (action === 'assessment') return <Link className="btn btn-small" href={`${base}/pruefen${q}#einschaetzung`}>Einschätzung schreiben</Link>;
+  return null;
 }

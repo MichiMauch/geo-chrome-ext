@@ -54,7 +54,7 @@ Success is a NETNODE employee who gets from a customer's name to a report that h
 ## Product Principles
 
 1. **Say how sure it is.** A number without its range does not appear.
-2. **The next step is always visible.** A run lists what it still needs before the report holds up.
+2. **The next step is always visible.** Every brand follows the same four steps (Einrichten, Messen, Kontrollieren, Bericht); the navigation shows their state and the overview names the next thing to do.
 3. **Spending money is a decision.** Whatever starts paid requests says so and how many.
 4. **Explain in place.** No screen assumes the reader knows what "zitiert" or "Welle" means.
 5. **Nothing invented.** People's judgement and the model's reading are kept apart and labelled.

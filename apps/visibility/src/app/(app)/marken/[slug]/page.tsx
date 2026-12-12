@@ -1,34 +1,16 @@
 import Link from 'next/link';
-import { appAgreement, audiencesOf, claimsOf, daysOf, intervalFor, percent, type Interval } from '@core/visibility';
+import { audiencesOf, intervalFor, percent, type Interval } from '@core/visibility';
 import { summaryOf } from '@core/visibility-client-report';
-import { CheckIcon } from '@/components/icons';
 import { Bar, RangeBar, Share } from '@/components/measure';
-import { EvidenceButton, NewRunButton, WaveButton } from '@/components/run-controls';
+import { ItemAction, NewRunButton } from '@/components/run-controls';
 import { TrackButton } from '@/components/track-button';
 import { Trend } from '@/components/trend';
 import { evidenceAvailable } from '@/lib/evidence';
 import { pct, plural } from '@/lib/format';
 import { loadBrand, pickRun } from '@/lib/load';
+import { itemsOf, nextOf, STEPS } from '@/lib/progress';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ run?: string | string[] }> };
-
-function Step({ done, title, text, action }: { done: boolean; title: string; text: string; action?: React.ReactNode }) {
-  return (
-    <li className="grid grid-cols-[1.5rem_1fr] items-start gap-x-3 gap-y-2 py-3.5 sm:grid-cols-[1.5rem_1fr_auto]">
-      <span className={`mt-0.5 flex size-5 items-center justify-center rounded-full ${done ? 'bg-good text-white' : 'border-[1.5px] border-line-strong'}`} aria-hidden="true">
-        {done && <CheckIcon width={12} height={12} strokeWidth={2.2} />}
-      </span>
-      <div>
-        <p className="font-semibold">
-          <span className="sr-only">{done ? 'Erledigt: ' : 'Offen: '}</span>
-          {title}
-        </p>
-        <p className="help">{text}</p>
-      </div>
-      {action && <div className="col-start-2 sm:col-start-3">{action}</div>}
-    </li>
-  );
-}
 
 export default async function BrandOverview({ params, searchParams }: Props) {
   const { slug, config, runs } = await loadBrand((await params).slug);
@@ -71,39 +53,11 @@ export default async function BrandOverview({ params, searchParams }: Props) {
     { name: 'Ohne Websuche genannt', text: 'Was das Modell von sich aus weiss, ohne nachzuschlagen.', value: intervalFor(s, 'recall'), skip: !s.summary.recall?.answers },
   ].filter((m) => !m.skip);
 
-  const days = daysOf(s).length;
-  const claims = claimsOf(s);
-  const openClaims = claims.filter((c) => c.review.verdict === 'open').length;
-  const agreement = appAgreement(s);
   const brands = Object.entries(s.summary.mentions).sort((a, b) => b[1] - a[1]);
   const audiences = audiencesOf(s);
   const discovered = (s.summary.discovered ?? []).filter((d) => !config.competitors.some((c) => c.name.toLowerCase() === d.name.toLowerCase())).slice(0, 12);
-  const crawler = s.evidence?.crawlers ? { open: 'KI-Crawler zugelassen', blocked: 'KI-Crawler eingeschränkt', unknown: 'Zugang für KI-Crawler nicht feststellbar' }[s.evidence.crawlers.status] : null;
-  const steps = [
-    { done: s.prompts.length >= 10, title: plural(s.prompts.length, 'Frage', 'Fragen'), text: 'Ab zehn Fragen trägt das Ergebnis. Mehr Fragen zählen stärker als mehr Wiederholungen.', action: <Link className="btn btn-small" href={`/marken/${slug}/einstellungen`}>Fragen bearbeiten</Link> },
-    { done: s.summary.answers >= 50, title: plural(s.summary.answers, 'Antwort', 'Antworten'), text: 'Ab fünfzig Antworten wird die Bandbreite eng genug für einen Vergleich über die Zeit.', action: <WaveButton runId={current.id} /> },
-    { done: days >= 2, title: days === 1 ? 'An einem Tag erhoben' : `An ${days} Tagen erhoben`, text: 'Antworten eines Tages stützen sich auf dieselben Suchergebnisse. Eine Welle an einem anderen Tag macht sie unabhängiger.' },
-    {
-      done: Boolean(s.evidence?.pages),
-      title: s.evidence ? `Seiten geprüft${crawler ? `, ${crawler}` : ''}` : 'Seiten noch nicht geprüft',
-      text: 'Die Seitenanalyse der eigenen und der stattdessen zitierten Seiten: der Beleg hinter den Empfehlungen und die Grundlage des Massnahmenkatalogs.',
-      action: evidenceAvailable() ? <EvidenceButton runId={current.id} again={Boolean(s.evidence?.pages)} /> : undefined,
-    },
-    {
-      done: Boolean(s.summary.kinds) && openClaims === 0,
-      title: s.summary.kinds ? `${plural(claims.length, 'Aussage', 'Aussagen')} über die Marke, ${openClaims} ungeprüft` : 'Antworten nicht eingestuft',
-      text: 'Stimmt, was die Antworten über die Marke behaupten? Falsche Aussagen kommen mit der Richtigstellung in den Bericht.',
-      action: <Link className="btn btn-small" href={`/marken/${slug}/pruefen${q}`}>Aussagen prüfen</Link>,
-    },
-    {
-      done: agreement.checked > 0,
-      title: agreement.checked ? `Abgleich mit der App: ${agreement.agree} von ${agreement.checked} stimmen überein` : 'Kein Abgleich mit der App',
-      text: 'Gemessen wird über die Schnittstelle. Einige Fragen von Hand in der App zu stellen zeigt, ob sie dasselbe sagt.',
-      action: <Link className="btn btn-small" href={`/marken/${slug}/pruefen${q}#app`}>Stichprobe</Link>,
-    },
-    { done: Boolean(s.assessment?.text), title: s.assessment?.text ? 'Einschätzung geschrieben' : 'Einschätzung fehlt', text: 'Was die Zahlen für diesen Kunden heissen und was zuerst zu tun ist. Diesen Teil kann nur ein Mensch schreiben.', action: <Link className="btn btn-small" href={`/marken/${slug}/pruefen${q}`}>Schreiben</Link> },
-  ];
-  const open = steps.filter((x) => !x.done).length;
+  const next = nextOf(config, s);
+  const openItems = itemsOf(config, s).filter((i) => !i.done).length;
 
   return (
     <div className="grid gap-10">
@@ -148,21 +102,25 @@ export default async function BrandOverview({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <section aria-labelledby="h-steps" className="panel p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="h-steps" className="text-lg font-bold">
-            {open ? `Was dem Lauf noch fehlt, bevor der Bericht hält` : 'Der Lauf hat alles, was der Bericht braucht'}
-          </h2>
-          <span className="num text-sm text-quiet">
-            {steps.length - open} von {steps.length} erledigt
-          </span>
-        </div>
-        <ul className="mt-2 divide-y divide-line">
-          {steps.map((step) => (
-            <Step key={step.title} {...step} />
-          ))}
-        </ul>
-      </section>
+      {next && (
+        <section aria-labelledby="h-next" className="panel order-first grid gap-x-6 gap-y-3 border-teal-deep/40 bg-teal-wash/40 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div>
+            <p className="text-xs font-bold tracking-wide text-teal-ink uppercase">
+              Nächster Schritt · {next.step} von {STEPS.length}: {STEPS[next.step - 1].label}
+            </p>
+            <h2 id="h-next" className="mt-1 text-lg font-bold">
+              {next.item.title}
+            </h2>
+            <p className="help max-w-[70ch]">{next.item.text}</p>
+            {openItems > 1 && (
+              <p className="help mt-1">
+                Danach sind noch {openItems - 1} {openItems === 2 ? 'Punkt' : 'Punkte'} offen. Die ganze Liste steht unter <Link href={`/marken/${slug}/abgeben${q}`}>Bericht</Link>.
+              </p>
+            )}
+          </div>
+          <ItemAction slug={slug} runId={current.id} action={next.item.action} evidence={evidenceAvailable()} />
+        </section>
+      )}
 
       {runs.length > 1 && (
         <section aria-labelledby="h-trend">

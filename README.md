@@ -144,7 +144,7 @@ cd apps/visibility
 npm install
 cp .env.example .env.local   # ANTHROPIC_API_KEY, optionally the Google client
 npm run dev                  # http://127.0.0.1:4180
-VISIBILITY_ENGINE=fake npm run dev   # free stand-in instead of Claude
+npm run dev:demo             # http://127.0.0.1:4181, invented answers at no cost, data in visibility-demo/
 ```
 
 Without a Google client the app answers on localhost only and refuses everything else. Runs are stored in the folder `visibility-runs/` (same layout as the command line) or, with `DATABASE_URL`, in Postgres. A run that a restart interrupts is saved with the answers it had. The page analysis runs in a child process (`dist-cli/geo.mjs`, so `npm run build:cli` first) and in production fetches through the SSRF guard of the check service. Container: `docker build -f Dockerfile.visibility .` from the repository root.

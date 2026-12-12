@@ -10,7 +10,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ run?: 
 export default async function Review({ params, searchParams }: Props) {
   const { slug, runs } = await loadBrand((await params).slug);
   const { current } = pickRun(runs, (await searchParams).run);
-  if (!current) return <NoRun slug={slug} what="Hier prüfst du, was die Antworten über die Marke behaupten, und schreibst die Einschätzung für den Bericht." />;
+  if (!current) return <NoRun slug={slug} what="Hier kontrollierst du, was die Antworten über die Marke behaupten, und schreibst die Einschätzung für den Bericht." />;
   const s = current.snapshot;
   const checks = new Map((s.appChecks ?? []).map((c) => [c.promptId, c]));
   const initial: ReviewData = {

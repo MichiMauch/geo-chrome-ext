@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 4180",
+    "dev:demo": "VISIBILITY_ENGINE=fake VISIBILITY_DIR=../../visibility-demo NEXT_DIST_DIR=.next-demo next dev --hostname 127.0.0.1 --port 4181",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 4180",
     "type-check": "tsc --noEmit"

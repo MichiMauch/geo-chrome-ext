@@ -30,9 +30,10 @@ export default async function Brands() {
         </p>
         <ol className="mt-7 grid gap-5">
           {[
-            ['Marke anlegen', 'Name oder Website genügt. Claude recherchiert die Marke, schlägt Zielgruppen, Themen und Mitbewerber vor und schreibt die Fragen; du prüfst und passt an.'],
-            ['Messen lassen', 'Ein Lauf stellt jede Frage mehrmals. Er dauert einige Minuten und kostet pro Antwort; vor dem Start steht, wie viele Anfragen es sind.'],
-            ['Prüfen und Bericht abgeben', 'Die App zeigt, was dem Lauf noch fehlt, damit der Bericht hält. Danach öffnest du den Kundenbericht und speicherst ihn als PDF.'],
+            ['Einrichten', 'Name oder Website genügt. Claude recherchiert die Marke, schlägt Zielgruppen, Themen und Mitbewerber vor und schreibt die Fragen; du passt an.'],
+            ['Messen', 'Ein Lauf stellt jede Frage mehrmals einem KI-Assistenten. Er dauert einige Minuten und kostet pro Antwort; vor dem Start steht, wie viele Anfragen es sind. Danach analysiert die App die Seiten.'],
+            ['Kontrollieren', 'Du liest gegen, was die Antworten über die Marke behaupten, und schreibst die Einschätzung.'],
+            ['Bericht', 'Du öffnest den Kundenbericht und speicherst ihn als PDF.'],
           ].map(([title, text], i) => (
             <li key={title} className="grid grid-cols-[2rem_1fr] gap-x-3">
               <span className="num mt-0.5 flex size-7 items-center justify-center rounded-full bg-teal-wash text-sm font-bold text-teal-ink">{i + 1}</span>

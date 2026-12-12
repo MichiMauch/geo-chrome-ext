@@ -9,6 +9,8 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const config: NextConfig = {
   output: 'standalone',
+  // The demo (npm run dev:demo) builds into a folder of its own, so that it runs next to the real app.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   outputFileTracingRoot: repo,
   // Data and build output of the repository never belong in the image.
   outputFileTracingExcludes: { '*': ['visibility-runs/**', 'videos/**', 'corpus/**', 'store/**', 'dist/**', 'dist-lib/**', 'dist-server/**', 'test-results/**', '**/*.zip', '**/.env*'] },

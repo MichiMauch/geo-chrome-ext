@@ -14,5 +14,13 @@ export default async function Settings({ params }: { params: Promise<{ slug: str
     prompts: config.prompts.map((p) => ({ text: p.text, topic: p.topic ?? '', source: p.source ?? '', audience: p.audience ?? '' })),
     competitors: config.competitors.map((c) => ({ name: c.name, domains: (c.domains ?? []).join(', '), aliases: (c.aliases ?? []).join(', ') })),
   };
-  return <BrandForm slug={slug} initial={initial} hasRuns={runs.length > 0} />;
+  return (
+    <>
+      <div className="mb-8 max-w-[75ch]">
+        <h2 className="text-xl font-bold">Schritt 1: Einrichten</h2>
+        <p className="mt-2 text-ink-2">Wer die Marke ist, wen sie erreichen will und welche Fragen diese Leute einem KI-Assistenten stellen. Die Fragen sind das Messinstrument: Änderst du sie, ist der nächste Lauf mit den bisherigen nicht mehr vergleichbar.</p>
+      </div>
+      <BrandForm slug={slug} initial={initial} hasRuns={runs.length > 0} />
+    </>
+  );
 }

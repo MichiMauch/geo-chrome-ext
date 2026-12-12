@@ -1,4 +1,4 @@
-// The page analysis behind "Seiten prüfen", in a process of its own.
+// The page analysis behind "Seiten analysieren", in a process of its own.
 //
 // The analysis needs browser globals (window, document) and its own fetch.
 // Installed in this server they would change how every page is rendered, so

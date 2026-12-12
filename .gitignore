@@ -35,3 +35,4 @@ dist-server/
 .env
 .env.*
 visibility-runs/
+visibility-demo/

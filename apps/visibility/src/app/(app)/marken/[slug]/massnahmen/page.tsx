@@ -88,7 +88,7 @@ export default async function Measures({ params, searchParams }: Props) {
             <p className="mt-1 text-ink-2">
               {checked
                 ? `Was die Seitenanalyse auf ${checked} eigenen Seiten findet: der Startseite und den Seiten, die in den Antworten am häufigsten vorkommen. P1 wirkt am stärksten. Geprüft am ${formatDateTime(s.evidence!.checkedAt)}.`
-                : '«Seiten prüfen» analysiert die Startseite und die meistverwendeten eigenen Seiten, vergleicht sie mit den stattdessen zitierten Seiten und ordnet die zitierten Quellen ein. Das dauert ein bis zwei Minuten und kostet fast nichts.'}
+                : '«Seiten analysieren» untersucht die Startseite und die meistverwendeten eigenen Seiten, vergleicht sie mit den stattdessen zitierten Seiten und ordnet die zitierten Quellen ein. Das dauert ein bis zwei Minuten und kostet fast nichts.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -128,7 +128,7 @@ export default async function Measures({ params, searchParams }: Props) {
                     <td>{EFFORT[m.effort]}</td>
                     <td className="text-[0.8125rem] leading-relaxed break-all text-ink-2">
                       {m.pages.length === checked && checked > 1
-                        ? `alle ${checked} geprüften Seiten`
+                        ? `alle ${checked} analysierten Seiten`
                         : m.pages.map((url) => (
                             <span key={url} className="block">
                               {short(url)}

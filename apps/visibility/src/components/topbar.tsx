@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { signOut } from '@/auth';
 import type { User } from '@/lib/session';
 
-export function Topbar({ user }: { user: User }) {
+export function Topbar({ user, demo = false }: { user: User; demo?: boolean }) {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex h-14 max-w-[1180px] items-center gap-4 px-5">
@@ -13,6 +13,11 @@ export function Topbar({ user }: { user: User }) {
           <span className="hidden text-sm text-quiet sm:inline">Paul AI GEO Analyzer</span>
         </Link>
         <div className="ml-auto flex items-center gap-3 text-sm">
+          {demo && (
+            <span className="tag tag-warn" title="Alle Antworten sind erfunden und kosten nichts. Gestartet mit npm run dev:demo.">
+              Testmodus: simulierte Antworten
+            </span>
+          )}
           {user.local ? (
             <span className="tag tag-warn" title="Ohne Anmeldung, nur auf diesem Rechner erreichbar">
               Lokal, ohne Anmeldung

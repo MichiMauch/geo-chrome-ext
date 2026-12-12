@@ -19,6 +19,8 @@
 
 ### Changed
 
+- **AI visibility app, one way through a brand:** The brand's pages now follow four numbered steps, shown above every page with their state: “Einrichten” (brand, audiences, questions), “Messen” (new page: what a run, a wave and the page analysis are, what the measurement still lacks, all runs), “Kontrollieren” (the former “Prüfen”, in the order statements, kinds of mention, spot check against the app, assessment) and “Bericht” (new page: opens the customer report and the CSV, lists what is still open). The result pages “Übersicht”, “Antworten” (former “Fragen”), “Quellen” and “Massnahmen” form a second row. The overview names the next step with its button instead of a list of seven points; the header only picks the run shown. “Seiten prüfen” is now “Seiten analysieren”, so that “prüfen” no longer means two things.
+- **AI visibility app, demo with simulated answers:** `npm run dev:demo` (in `apps/visibility`) starts a second instance on port 4181 that answers with invented text at no cost, keeps its data in `visibility-demo/` and says so in the top bar.
 - **AI visibility app, brand form:** Audiences and questions are shown once. While the interview runs, the lists in the form below are hidden; they appear with the result once Claude has written the questions, or after “Ohne Interview: Zielgruppen und Fragen von Hand eintragen”. When editing a brand, opening the interview hides the lists until it is closed or done.
 - **AI visibility app, interview in one go:** After the research Claude writes the questions at once, for the first three proposed audiences and all proposed topics. Choosing other audiences or topics and writing the questions again is offered afterwards (“Andere Zielgruppen oder Themen wählen”).
 
