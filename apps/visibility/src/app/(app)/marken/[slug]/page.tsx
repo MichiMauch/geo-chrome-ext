@@ -3,6 +3,7 @@ import { audiencesOf, intervalFor, percent, type Interval } from '@core/visibili
 import { summaryOf } from '@core/visibility-client-report';
 import { measuresOf } from '@core/visibility-evidence';
 import { Bar, RangeBar, Share } from '@/components/measure';
+import { ActionBar } from '@/components/action-bar';
 import { AssessmentBox } from '@/components/assessment-box';
 import { DownloadIcon, ExternalIcon } from '@/components/icons';
 import { TrackButton } from '@/components/track-button';
@@ -80,23 +81,21 @@ export default async function BrandOverview({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <section aria-label="Bericht" className="order-first flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex flex-wrap gap-2.5">
-          <Link className="btn btn-primary" href={`/marken/${slug}/bericht${q}`} target="_blank" rel="noopener">
-            Kundenbericht öffnen <ExternalIcon />
-          </Link>
-          {hasMeasures && (
-            <a className="btn" href={`/marken/${slug}/massnahmen.csv${q}`}>
-              <DownloadIcon /> Massnahmen als CSV
-            </a>
-          )}
-        </div>
-        {advice && (
-          <p className="help max-w-[60ch]">
-            {advice.text} <Link href={`/marken/${slug}/messen${q}`}>Zum Schritt Messen</Link>
-          </p>
+      {advice && (
+        <p className="order-first max-w-[75ch] rounded-(--radius-control) bg-warn-wash px-4 py-3 text-sm">
+          {advice.text} <Link href={`/marken/${slug}/messen${q}`}>Zum Schritt Messen</Link>
+        </p>
+      )}
+      <ActionBar>
+        {hasMeasures && (
+          <a className="btn" href={`/marken/${slug}/massnahmen.csv${q}`}>
+            <DownloadIcon /> Massnahmen als CSV
+          </a>
         )}
-      </section>
+        <Link className="btn btn-primary" href={`/marken/${slug}/bericht${q}`} target="_blank" rel="noopener">
+          Kundenbericht öffnen <ExternalIcon />
+        </Link>
+      </ActionBar>
 
       <AssessmentBox key={`${current.id}-${s.assessment?.updatedAt ?? ''}-${s.assessmentDraft?.createdAt ?? ''}`} slug={slug} runId={current.id} saved={s.assessment ? { text: s.assessment.text, author: s.assessment.author ?? '' } : null} draft={s.assessmentDraft?.text ?? null} />
 

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { daysOf } from '@core/visibility';
+import { ActionBar } from '@/components/action-bar';
 import { ArrowIcon } from '@/components/icons';
 import { EvidenceButton, NewRunButton, WaveButton, WhenIdle } from '@/components/run-controls';
 import { evidenceAvailable } from '@/lib/evidence';
@@ -31,9 +32,11 @@ export default async function Measure({ params, searchParams }: Props) {
           <section>
             <h2 className="text-xl font-bold">Zuerst braucht es Fragen</h2>
             <p className="mt-2 text-ink-2">Ohne Fragen gibt es nichts zu messen.</p>
-            <Link href={`/marken/${slug}/einstellungen`} className="btn btn-primary mt-5">
-              Zum Schritt Einrichten
-            </Link>
+            <ActionBar>
+              <Link href={`/marken/${slug}/einstellungen`} className="btn btn-primary">
+                Zum Schritt Einrichten
+              </Link>
+            </ActionBar>
           </section>
         ) : !s || !current ? (
           <section>
@@ -42,9 +45,9 @@ export default async function Measure({ params, searchParams }: Props) {
               Die App stellt einem KI-Assistenten jede der {config.prompts.length} Fragen mehrmals und wertet jede Antwort aus: Wird die Marke genannt? Wird ihre Website als Quelle angegeben? Danach untersucht sie die Website
               von selbst. Das dauert einige Minuten und kostet pro Antwort; vor dem Start siehst du, wie viele Anfragen es sind.
             </p>
-            <div className="mt-5">
+            <ActionBar>
               <NewRunButton label="Messung starten" />
-            </div>
+            </ActionBar>
           </section>
         ) : needsPages ? (
           <section>
@@ -53,9 +56,9 @@ export default async function Measure({ params, searchParams }: Props) {
               {plural(s.summary.answers, 'Antwort', 'Antworten')} auf {plural(s.prompts.length, 'Frage', 'Fragen')}. Als Nächstes untersucht die App die eigenen Seiten und die Seiten, die der Assistent stattdessen zitiert hat. Darauf stützen sich die
               Empfehlungen. Das dauert ein paar Minuten und kostet fast nichts.
             </p>
-            <div className="mt-5">
+            <ActionBar>
               <EvidenceButton runId={current.id} again={false} primary />
-            </div>
+            </ActionBar>
           </section>
         ) : (
           <>
@@ -65,9 +68,11 @@ export default async function Measure({ params, searchParams }: Props) {
                 {plural(s.summary.answers, 'Antwort', 'Antworten')} auf {plural(s.prompts.length, 'Frage', 'Fragen')} von {modelName(s.engine.model)}
                 {s.evidence?.pages ? `, ${plural(s.evidence.pages.length, 'Seite', 'Seiten')} analysiert` : ''}.{' '}
               </p>
-              <Link href={`/marken/${slug}${q}`} className="btn btn-primary mt-5">
-                Zum Ergebnis <ArrowIcon />
-              </Link>
+              <ActionBar>
+                <Link href={`/marken/${slug}${q}`} className="btn btn-primary">
+                  Zum Ergebnis <ArrowIcon />
+                </Link>
+              </ActionBar>
             </section>
 
             {advice && (

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import { researchBrand, saveBrand, writeQuestions } from '@/app/actions';
+import { ActionBar } from './action-bar';
 import { PlusIcon, TrashIcon } from './icons';
 import { useToast } from './toast';
 
@@ -205,19 +206,16 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
       {slug && hasRuns && <p className="mt-3 rounded-(--radius-control) bg-warn-wash px-3.5 py-2.5 text-sm">Neue Fragen ersetzen die bestehenden. Eine Messung mit anderen Fragen lässt sich nicht mehr mit den bisherigen vergleichen.</p>}
 
       {(stage === 'start' || stage === 'researching') && (
-        <form onSubmit={research} className="mt-5 grid max-w-2xl gap-4">
+        <form onSubmit={research} id="research-form" className="mt-5 grid max-w-2xl gap-4">
           <div>
             <label className="label" htmlFor="iv-input">
               Marke oder Website
             </label>
             <div className="flex flex-wrap gap-2.5">
               <input id="iv-input" className="input min-w-0 flex-1" type="text" autoComplete="off" maxLength={200} placeholder="acme.ch" value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} />
-              <button type="submit" className="btn btn-primary" disabled={busy}>
-                {stage === 'researching' ? 'Claude recherchiert …' : 'Recherchieren'}
-              </button>
             </div>
             <p className="help mt-1.5" aria-live="polite">
-              {stage === 'researching' ? 'Das dauert rund eine Minute, danach schreibt Claude gleich die Fragen. Die Seite bitte offen lassen.' : 'Name oder Adresse genügt, ohne https://. Claude recherchiert die Marke und schreibt die Fragen; das kostet wenige Rappen.'}
+              {stage === 'researching' ? 'Claude recherchiert die Marke und schreibt danach gleich die Fragen.' : 'Name oder Adresse genügt, ohne https://. Die Recherche kostet wenige Rappen.'}
             </p>
           </div>
           <details>
@@ -253,14 +251,6 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           </div>
           <Picks legend="Wen will die Marke erreichen?" hint="Vorschläge aus der Recherche. Abwählen, was nicht passt, Namen und Beschreibung anpassen, eigene ergänzen. Zwei bis vier Zielgruppen sind ein guter Umfang." items={audiencePicks} onChange={setAudiencePicks} addLabel="Zielgruppe hinzufügen" namePlaceholder="Zielgruppe" />
           <Picks legend="Wofür soll sie gefunden werden?" hint="Pro Zielgruppe wählt Claude die zwei bis drei Themen, die für sie am meisten zählen." items={topicPicks} onChange={setTopicPicks} addLabel="Thema hinzufügen" namePlaceholder="Thema" />
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="btn btn-primary" disabled={busy || !chosenAudiences.length || !chosenTopics.length} onClick={() => write(form, summary, chosenAudiences, chosenTopics)}>
-              {stage === 'writing' ? 'Claude schreibt die Fragen …' : written ? 'Fragen neu schreiben' : 'Fragen schreiben'}
-            </button>
-            <span className="help" aria-live="polite">
-              {stage === 'writing' ? 'Das dauert rund eine halbe Minute.' : `${chosenAudiences.length} Zielgruppen und ${chosenTopics.length} Themen gewählt.`}
-            </span>
-          </div>
         </div>
       )}
 
@@ -294,6 +284,24 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
         </div>
       ) : (
         interview
+      )}
+
+      {!showLists && (stage === 'start' || stage === 'researching') && (
+        <ActionBar note={stage === 'researching' ? 'Das dauert rund eine Minute. Die Seite bitte offen lassen.' : ''}>
+          <Link className="btn" href={slug ? `/marken/${slug}` : '/'}>
+            Abbrechen
+          </Link>
+          <button type="submit" form="research-form" className="btn btn-primary" disabled={busy}>
+            {stage === 'researching' ? 'Claude recherchiert …' : 'Recherchieren'}
+          </button>
+        </ActionBar>
+      )}
+      {!showLists && (stage === 'choose' || stage === 'writing') && (
+        <ActionBar note={stage === 'writing' ? 'Claude schreibt die Fragen. Das dauert rund eine halbe Minute.' : `${chosenAudiences.length} Zielgruppen und ${chosenTopics.length} Themen gewählt.`}>
+          <button type="button" className="btn btn-primary" disabled={busy || !chosenAudiences.length || !chosenTopics.length} onClick={() => write(form, summary, chosenAudiences, chosenTopics)}>
+            {stage === 'writing' ? 'Claude schreibt die Fragen …' : written ? 'Fragen neu schreiben' : 'Fragen schreiben'}
+          </button>
+        </ActionBar>
       )}
 
       {/* One thing at a time: while the research runs or a choice is open, the form stays away. */}

@@ -54,7 +54,7 @@ export function AssessmentBox({ slug, runId, saved, draft }: { slug: string; run
       ) : !text && !saved ? (
         <>
           <p className="mt-1 max-w-[70ch] text-ink-2">Was die Zahlen für diesen Kunden heissen und was zuerst zu tun ist. Claude schreibt einen Vorschlag aus den Zahlen dieser Messung; du passt ihn an.</p>
-          <button type="button" className="btn btn-primary mt-4" disabled={pending !== null} onClick={propose}>
+          <button type="button" className="btn mt-4" disabled={pending !== null} onClick={propose}>
             {pending === 'draft' ? 'Claude schreibt …' : 'Vorschlag schreiben lassen'}
           </button>
         </>
@@ -74,7 +74,7 @@ export function AssessmentBox({ slug, runId, saved, draft }: { slug: string; run
               </label>
               <input id="assessment-author" className="input" maxLength={80} placeholder="Vorname Name" value={author} onChange={(e) => setAuthor(e.target.value)} />
             </div>
-            <button type="button" className="btn btn-primary" disabled={pending !== null} onClick={save}>
+            <button type="button" className="btn" disabled={pending !== null} onClick={save}>
               {pending === 'save' ? 'Wird gespeichert …' : saved ? 'Speichern' : 'In den Bericht übernehmen'}
             </button>
             <button type="button" className="btn" disabled={pending !== null} onClick={propose}>
