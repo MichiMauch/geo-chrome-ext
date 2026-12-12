@@ -219,20 +219,40 @@ export function RunProvider({
 /** What is running for this brand, with its progress. */
 export function JobPanel() {
   const { busy, job } = useRunControls();
+  // Seconds since the panel appeared: even without a count, something visibly moves.
+  const [seconds, setSeconds] = useState(0);
+  const id = job?.id;
+  const kind = job?.kind;
+  useEffect(() => {
+    if (!busy) return;
+    setSeconds(0);
+    const timer = setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [busy, id, kind]);
   if (!busy || !job) return null;
+  const counting = job.total > 0;
+  const waiting =
+    job.kind === 'evidence'
+      ? 'Die App ruft die Seiten ab und untersucht sie. Das dauert je nach Website eine halbe bis einige Minuten.'
+      : 'Die ersten Antworten sind unterwegs. Mit Websuche braucht eine Antwort bis zu einer Minute.';
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return (
     <div className="panel mb-6 p-5" role="status" aria-live="polite">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">
           {KIND[job.kind]} läuft
-          <span className="num ml-2 font-normal text-quiet">{job.total ? `${job.done} von ${job.total} ${job.unit}` : 'wird vorbereitet'}</span>
+          <span className="num ml-2 font-normal text-quiet">{counting ? `${job.done} von ${job.total} ${job.unit}` : `seit ${clock} Min.`}</span>
         </p>
-        <p className="help">Du kannst die Seite verlassen; der Auftrag läuft auf dem Server weiter.</p>
+        <p className="help">Du kannst die Seite verlassen; es läuft auf dem Server weiter.</p>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-sunk">
-        <div className="h-full rounded-full bg-teal-deep transition-[width] duration-500" style={{ width: `${job.total ? (job.done / job.total) * 100 : 2}%` }} />
+        {counting && job.done > 0 ? (
+          <div className="h-full rounded-full bg-teal-deep transition-[width] duration-500" style={{ width: `${(job.done / job.total) * 100}%` }} />
+        ) : (
+          <div className="progress-moving h-full w-1/4 rounded-full bg-teal-deep" />
+        )}
       </div>
-      <p className="help mt-2 truncate">{job.last || ' '}</p>
+      <p className="help mt-2 truncate">{job.last || waiting}</p>
     </div>
   );
 }

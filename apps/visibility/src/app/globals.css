@@ -326,3 +326,21 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Work without a count yet: the bar travels, so that it is plain something is happening. */
+@keyframes progress-moving {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+.progress-moving {
+  animation: progress-moving 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-moving {
+    animation-duration: 6s;
+  }
+}
