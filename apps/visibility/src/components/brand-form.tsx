@@ -406,10 +406,10 @@ export function BrandForm({ slug, initial, hasRuns }: { slug: string | null; ini
           <ul className="mt-3 grid max-w-5xl gap-2">
             {form.competitors.map((c, i) => (
               <li key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,13rem)_1fr_1fr_auto]">
-                <input className="input font-semibold" aria-label="Name des Mitbewerbers" placeholder="Globex" maxLength={80} value={c.name} onChange={(e) => setCompetitor(i, { name: e.target.value })} />
-                <input className="input col-start-1 sm:col-start-auto" type="text" aria-label={`Websites von ${c.name || 'Mitbewerber'}`} placeholder="globex.ch, globex.com" value={c.domains} onChange={(e) => setCompetitor(i, { domains: e.target.value })} />
-                <input className="input col-start-1 sm:col-start-auto" aria-label={`Weitere Schreibweisen von ${c.name || 'Mitbewerber'}`} placeholder="Weitere Schreibweisen" value={c.aliases} onChange={(e) => setCompetitor(i, { aliases: e.target.value })} />
-                <div className="col-start-2 row-start-1 sm:col-start-auto">
+                <input className="input col-start-1 font-semibold" aria-label="Name des Mitbewerbers" placeholder="Globex" maxLength={80} value={c.name} onChange={(e) => setCompetitor(i, { name: e.target.value })} />
+                <input className="input col-start-1 sm:col-start-2 sm:row-start-1" type="text" aria-label={`Websites von ${c.name || 'Mitbewerber'}`} placeholder="globex.ch, globex.com" value={c.domains} onChange={(e) => setCompetitor(i, { domains: e.target.value })} />
+                <input className="input col-start-1 sm:col-start-3 sm:row-start-1" aria-label={`Weitere Schreibweisen von ${c.name || 'Mitbewerber'}`} placeholder="Weitere Schreibweisen" value={c.aliases} onChange={(e) => setCompetitor(i, { aliases: e.target.value })} />
+                <div className="col-start-2 row-start-1 flex items-center sm:col-start-4">
                   <RemoveButton label={`${c.name || 'Mitbewerber'} entfernen`} onClick={() => change({ competitors: form.competitors.filter((_, at) => at !== i) })} />
                 </div>
               </li>
