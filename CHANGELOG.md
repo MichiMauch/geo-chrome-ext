@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [4.14.6] - 2026-12-16
 
 ### Added
 
@@ -23,6 +23,7 @@
 
 ### Changed
 
+- **npm releases from GitHub:** A release tag `vX.Y.Z` publishes `paul-geo-analyzer` through GitHub Actions with npm Trusted Publishing, after checking that the tag matches the version.
 - **AI visibility app, a guided way through a brand:** A brand is at exactly one of four steps, shown above every page; a later step opens once the one before it is done. “Einrichten” (brand, audiences, questions) leads to “Messen”, a page with one action at a time: start the measurement, wait, continue. The page analysis now follows a new run by itself. “Kontrollieren” (the former “Prüfen”, in the order statements, kinds of mention, spot check against the app, assessment) ends with “Kontrolle abschliessen und Ergebnis ansehen”, stored in the run as `reviewedAt`. Only then does “Ergebnis” open, with the pages “Übersicht”, “Antworten” (former “Fragen”), “Quellen” and “Massnahmen” and the buttons for the customer report and the CSV. The list of open points is gone; the one remaining hint says when answers from a second day would make the result hold up better. The list of brands shows the step a brand is at instead of a share until its result is open. “Seiten prüfen” is now “Seiten analysieren”, a “Lauf” is called “Messung” in the interface.
 - **AI visibility app, one thing per screen inside the steps:** A new brand starts with nothing but the field for its name or website; the form with “Marke anlegen und weiter” appears once Claude has delivered its proposal (or after “Ohne Recherche: alles von Hand eintragen”). “Kontrollieren” shows its four parts one at a time with “Weiter” and “Zurück”; moving on saves. The interface says “Messung” and “Messung wiederholen” throughout instead of “Lauf” and “Welle”, the explanations are rewritten in plain words, and the section “Umfang eines Laufs” is gone from the brand form (the numbers are asked when a measurement starts).
 - **AI visibility app, review optional, assessment proposed by Claude:** The way through a brand now has three steps: “Einrichten”, “Messen”, “Ergebnis”. The result opens as soon as the measurement and the page analysis are done; the review of statements, kinds of mention and the spot check against the app is a voluntary tab of the result (“Kontrolle (freiwillig)”). At the end of a measurement Claude drafts the assessment from the sentences and figures the report itself derives from the run (`assessmentDraft` in the snapshot); the result page shows the draft for editing, and it enters the customer report only when a person adopts it (“In den Bericht übernehmen”). A new draft can be requested at any time.

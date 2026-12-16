@@ -178,13 +178,7 @@ The package version is the extension's version. Scores can change between versio
 
 ## Release
 
-From the root of the extension repository:
-
-```bash
-npm version <patch|minor|major>   # extension version = package version
-cd packages/nextjs
-npm publish                        # type-checks, tests, builds and publishes
-```
+A release tag `vX.Y.Z` on GitHub publishes the package: `.github/workflows/publish-npm.yml` checks that the tag matches the versions in `package.json`, `manifest.json` and `packages/nextjs/package.json`, builds, tests and publishes with npm Trusted Publishing (no token).
 
 ## License
 

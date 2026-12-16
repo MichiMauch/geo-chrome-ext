@@ -1,13 +1,13 @@
 {
   "name": "paul-geo-analyzer",
-  "version": "4.14.4",
+  "version": "4.14.6",
   "description": "AI visibility (GEO) check for the current page: an editor button for Next.js, any React app or any website",
   "type": "module",
   "license": "MIT",
   "author": "Michael Mauch",
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/MichiMauch/geo-chrome-ext.git",
+    "url": "git+https://github.com/MichiMauch/geo-chrome-ext.git",
     "directory": "packages/nextjs"
   },
   "keywords": [
@@ -52,7 +52,7 @@
     "build": "node scripts/sync-version.mjs && tailwindcss -i src/styles.css -o dist-css/styles.css --minify && vite build && tsc -p tsconfig.build.json && node scripts/types-entries.mjs",
     "test": "vitest run",
     "type-check": "tsc --noEmit",
-    "prepublishOnly": "npm run type-check && npm test && npm run build"
+    "prepublishOnly": "npm run build && npm run type-check && npm test"
   },
   "peerDependencies": {
     "next": ">=15",

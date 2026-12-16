@@ -1,0 +1,44 @@
+# Publishes packages/nextjs as paul-geo-analyzer when a release tag is pushed.
+# npm trusts this workflow file (Trusted Publishing), so there is no token.
+# The manual run publishes an existing tag again, e.g. after a failed run.
+name: Publish npm package
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v4.14.6'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag and versions must match
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          for file in package.json manifest.json packages/nextjs/package.json; do
+            version="v$(node -p "require('./$file').version")"
+            [ "$version" = "$TAG" ] || { echo "::error::$file is $version, tag is $TAG"; exit 1; }
+          done
+      - run: npm install -g npm@11
+      - run: npm ci
+      - run: npm ci
+        working-directory: packages/nextjs
+      # prepublishOnly runs build, type-check and tests
+      - run: npm publish
+        working-directory: packages/nextjs
