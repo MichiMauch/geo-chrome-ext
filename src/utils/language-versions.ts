@@ -8,6 +8,7 @@
 
 import type { HreflangData, LanguageRedirectData, ReturnLinkData } from '../types/analysis';
 import { extractHreflang } from './dom-helpers';
+import { checkHreflangCode } from './hreflang-codes';
 import { hreflangFromLinkHeader } from './hreflang-sources';
 import { pageKey } from './sitemap-check';
 
@@ -178,6 +179,11 @@ export async function checkLanguageRedirect(
 
 /** Page language first, then the languages of its other versions. */
 export function languagesToTest(lang: string | undefined, hreflang: HreflangData | undefined): string[] {
-  const others = (hreflang?.alternates ?? []).map((a) => primary(a.hreflang)).filter((l) => l !== 'x');
+  // "ch" asks for Chamorro, which no server redirects for: take what was meant
+  const others = (hreflang?.alternates ?? []).flatMap((a) => {
+    const issue = checkHreflangCode(a.hreflang, undefined, a.href);
+    const code = issue ? issue.suggestion : a.hreflang;
+    return code && primary(code) !== 'x' ? [primary(code)] : [];
+  });
   return [...(lang ? [lang] : []), ...others];
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Redirect by browser language missed when hreflang names a country:** With `ch` instead of `de-CH` the check asked the server for Chamorro and had no request left for a real second language. It now asks for the language that was probably meant.
+
 ## [4.14.6] - 2026-12-16
 
 ### Added

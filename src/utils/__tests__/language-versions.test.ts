@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { checkHreflangCode } from '../hreflang-codes';
-import { checkLanguageRedirect, checkReturnLinks, loadVersion } from '../language-versions';
+import { checkLanguageRedirect, checkReturnLinks, languagesToTest, loadVersion } from '../language-versions';
 import { extractHreflang, extractPageData } from '../dom-helpers';
 import { OnPageSeoAnalyzer } from '../../analyzers/on-page-seo';
 
@@ -126,6 +126,16 @@ describe('checkLanguageRedirect', () => {
   it('sees another language at the same address', async () => {
     const r = await checkLanguageRedirect('https://x.ch/', ['de', 'fr'], site((_u, l) => ({ html: `<html lang="${l === 'fr' ? 'fr' : 'de-CH'}"></html>` })));
     expect(r?.kind).toBe('content');
+  });
+
+  it('asks for the language that was meant when hreflang names a country', async () => {
+    const data = (...alternates: [string, string][]) => ({ alternates: alternates.map(([hreflang, href]) => ({ hreflang, href })), languageLinks: [] });
+    const wrong = data(['ch', 'https://x.ch/de/a'], ['fr-CH', 'https://x.ch/fr/a'], ['x-default', 'https://x.ch/de/a']);
+    expect(languagesToTest('de', wrong)).toEqual(['de', 'de', 'fr']);
+    expect(languagesToTest('de', data(['ch', 'https://x.ch/fr/a'], ['xx', 'https://x.ch/b']))).toEqual(['de', 'fr']);
+    expect(languagesToTest(undefined, undefined)).toEqual([]);
+    const r = await checkLanguageRedirect('https://x.ch/de/a', languagesToTest('de', wrong), site((u, l) => (u === 'https://x.ch/de/a' && l === 'fr' ? { to: 'https://x.ch/fr/a' } : { html: '' })));
+    expect(r?.kind).toBe('redirect');
   });
 
   it('stays silent on a plain redirect, rotating targets and errors', async () => {
