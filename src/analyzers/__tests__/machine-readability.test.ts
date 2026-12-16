@@ -95,7 +95,7 @@ describe('MachineReadabilityAnalyzer — schema completeness', () => {
 
   it('skips schemas whose @type is not in the required-fields table', () => {
     const schemas: SchemaData[] = [
-      { '@type': 'WebSite', name: 'Acme' }, // not in our table
+      { '@type': 'ImageObject', name: 'Acme' }, // not in our table
     ];
     const result = analyzer.analyze(makePage({ schema: schemas }));
     const detail = result.details.find((d) => d.criterionKey === 'criterion_schema_completeness');
@@ -294,6 +294,72 @@ describe('MachineReadabilityAnalyzer — schema type count', () => {
   });
 });
 
+describe('MachineReadabilityAnalyzer — content types beyond articles', () => {
+  const analyzer = new MachineReadabilityAnalyzer();
+  const recipe: SchemaData = {
+    '@type': 'Recipe',
+    name: 'Speck-Muffins',
+    image: ['https://example.com/muffins.jpg'],
+    recipeIngredient: ['250 g Bratspeck'],
+    recipeInstructions: [{ '@type': 'HowToStep', text: 'Zwiebel schälen.' }],
+  };
+  const run = (schema: SchemaData[], ogType: string | null = null) => {
+    const result = analyzer.analyze(
+      makePage({
+        url: 'https://example.com/rezepte/speck-muffins',
+        openGraph: { title: null, description: null, image: null, url: null, type: ogType },
+        schema,
+      })
+    );
+    const detail = (key: string) => result.details.find((d) => d.criterionKey === key);
+    return { result, types: detail('criterion_schema')!, fields: detail('criterion_schema_completeness') };
+  };
+
+  it('counts Recipe', () => {
+    const { result, types, fields } = run([recipe]);
+    expect(types.found).toBe(true);
+    expect(types.valueParams?.types).toBe('Recipe');
+    expect(fields!.found).toBe(true);
+    expect(result.recommendations).not.toContain('no_schema');
+  });
+
+  // Many CMS set og:type=article on recipes; Recipe already says what it is
+  it('does not ask a recipe with og:type=article for an Article block', () => {
+    const { result, types } = run([recipe, { '@type': 'BreadcrumbList', itemListElement: [{}] }], 'article');
+    expect(types.valueParams?.missing).toBe('');
+    expect(types.progress).toMatchObject({ current: 2, target: 2 });
+    expect(result.recommendations).not.toContain('no_schema');
+  });
+
+  it('does not take WebSite for the type of an article', () => {
+    expect(run([{ '@type': 'WebSite', name: 'A', url: 'https://example.com' }], 'article').types.valueParams?.missing).toBe('Article');
+  });
+
+  it('names the fields a recipe lacks', () => {
+    const { result, fields } = run([{ '@type': 'Recipe', name: 'Speck-Muffins' }]);
+    expect(String(fields!.value)).toBe('Recipe: image, recipeIngredient, recipeInstructions');
+    expect(result.recommendations).toContain('schema_incomplete');
+  });
+
+  it('counts WebSite and VideoGame on a game page', () => {
+    const { types } = run([
+      { '@type': 'WebSite', name: '1541', url: 'https://example.com' },
+      { '@type': 'VideoGame', name: '1541' },
+    ]);
+    expect(types.progress).toMatchObject({ current: 2, target: 2 });
+  });
+
+  it('checks event subtypes against the Event fields', () => {
+    const { types, fields } = run([{ '@type': 'MusicEvent', name: 'Konzert', startDate: '2027-01-01' }]);
+    expect(types.found).toBe(true);
+    expect(String(fields!.value)).toBe('MusicEvent: location');
+  });
+
+  it('still leaves out types that only describe parts of a page', () => {
+    expect(run([{ '@type': 'ImageObject' }, { '@type': 'Offer' }, { '@type': 'SearchAction' }]).types.found).toBe(false);
+  });
+});
+
 describe('MachineReadabilityAnalyzer — completeness edge cases', () => {
   const analyzer = new MachineReadabilityAnalyzer();
   const completeness = (schema: SchemaData[]) =>
@@ -473,8 +539,8 @@ describe('MachineReadabilityAnalyzer — report evidence', () => {
 
   it('schema: no schema, and a single non-article type that needs a second one', () => {
     expect(keys(makePage(), 'criterion_schema')).toEqual(['ev_schema_none', 'ev_schema_target', 'ev_schema_too_few']);
-    const d = detail(makePage({ schema: [{ '@type': 'WebPage', name: 'x' }, { '@type': 'WebSite' }] }), 'criterion_schema');
-    expect(d.evidence).toContainEqual({ key: 'ev_schema_other', params: { types: 'WebSite' } });
+    const d = detail(makePage({ schema: [{ '@type': 'WebPage', name: 'x' }, { '@type': 'ImageObject' }] }), 'criterion_schema');
+    expect(d.evidence).toContainEqual({ key: 'ev_schema_other', params: { types: 'ImageObject' } });
     expect(d.fixKey).toBe('fix_schema_more');
   });
 

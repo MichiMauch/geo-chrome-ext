@@ -1,7 +1,7 @@
 import { PageData, PageType, AnalysisCategory, CategoryDetail, SchemaData, EvidenceLine } from '../types/analysis';
 import { BaseAnalyzer } from './base';
 import { GEO_CONFIG } from '../config/geo-config';
-import { LOCAL_BUSINESS_TYPES, schemaTypesOf } from '../utils/schema-types';
+import { APPLICATION_TYPES, CONTENT_SCHEMA_TYPES, EVENT_TYPES, LOCAL_BUSINESS_TYPES, schemaTypesOf } from '../utils/schema-types';
 import { ARTICLE_SCHEMA_TYPES, detectPageType } from '../utils/page-type';
 import { visibleQuestions } from '../utils/visible-questions';
 import { normalizePhone } from '../utils/dom-helpers';
@@ -9,8 +9,8 @@ import { normalizePhone } from '../utils/dom-helpers';
 // Types the schema check counts. Each distinct type counts once, however many
 // nodes carry it.
 const RELEVANT_SCHEMA_TYPES = new Set<string>([
-  ...ARTICLE_SCHEMA_TYPES,
-  'FAQPage', 'HowTo', 'Product',
+  ...ARTICLE_SCHEMA_TYPES, ...CONTENT_SCHEMA_TYPES,
+  'FAQPage', 'Product', 'WebSite',
   'Organization', 'NewsMediaOrganization', 'Corporation', ...LOCAL_BUSINESS_TYPES,
   'Person', 'WebPage', 'CollectionPage', 'AboutPage', 'ContactPage', 'BreadcrumbList',
 ]);
@@ -208,7 +208,7 @@ function normalizeLinkTarget(href: string, pageUrl: string): string | null {
 
 interface SchemaTypeCheck {
   foundTypes: string[];
-  // Types on the page that this check does not count (WebSite, ImageObject …)
+  // Types on the page that this check does not count (ImageObject, Offer …)
   otherTypes: string[];
   // FAQPage without a single visible question: describes nothing on the page
   faqUnbacked: boolean;
@@ -637,7 +637,10 @@ export class MachineReadabilityAnalyzer extends BaseAnalyzer {
     const otherTypes = allTypes.filter((t) => !RELEVANT_SCHEMA_TYPES.has(t));
 
     const missing: string[] = [];
-    if (pageType === 'article' && !foundTypes.some((t) => ARTICLE_SCHEMA_TYPES.includes(t))) {
+    // Many CMS set og:type=article on recipes or events; their own type says
+    // more precisely what the page is, so no Article is expected on top.
+    const namesContent = foundTypes.some((t) => ARTICLE_SCHEMA_TYPES.includes(t) || CONTENT_SCHEMA_TYPES.includes(t));
+    if (pageType === 'article' && !namesContent) {
       missing.push('Article');
     }
     if ((pageData.faqQuestions?.length ?? 0) >= config.faqMinQuestions && !foundTypes.includes('FAQPage')) {
@@ -1195,13 +1198,20 @@ export class MachineReadabilityAnalyzer extends BaseAnalyzer {
       }
 
       // A multi-typed node (["NewsArticle", "FAQPage"]) needs the fields of
-      // every type it claims. Article subtypes fall back to Article.
-      const checkedTypes = schemaTypesOf(schema).filter(
-        (t) => required[t] || ARTICLE_SCHEMA_TYPES.includes(t)
-      );
+      // every type it claims. Subtypes fall back to their parent type.
+      const fieldsOf = (t: string): string[] | undefined =>
+        required[t] ??
+        (ARTICLE_SCHEMA_TYPES.includes(t)
+          ? required.Article
+          : EVENT_TYPES.includes(t)
+            ? required.Event
+            : APPLICATION_TYPES.includes(t)
+              ? required.SoftwareApplication
+              : undefined);
+      const checkedTypes = schemaTypesOf(schema).filter((t) => fieldsOf(t));
       if (checkedTypes.length === 0) continue;
       const requiredFields = [
-        ...new Set(checkedTypes.flatMap((t) => required[t] ?? required.Article)),
+        ...new Set(checkedTypes.flatMap((t) => fieldsOf(t) ?? [])),
       ];
 
       // A schema is "shallow" if it carries only @-keys (@type from

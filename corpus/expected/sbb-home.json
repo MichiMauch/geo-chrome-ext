@@ -1,5 +1,5 @@
 {
-  "total": 8.1,
+  "total": 8.8,
   "pageType": "homepage",
   "categories": {
     "contentClarity": {
@@ -111,27 +111,24 @@
       ]
     },
     "machineReadability": {
-      "score": 2.1,
+      "score": 2.8,
       "criteria": {
         "criterion_schema": {
           "found": true,
           "value": "value_schemaTypes",
-          "progress": "1/2",
+          "progress": "2/2",
           "evidence": [
-            "ev_schema_found",
-            "ev_schema_other",
-            "ev_schema_target",
-            "ev_schema_too_few"
-          ],
-          "fix": "fix_schema_more"
+            "ev_schema_found"
+          ]
         },
         "criterion_schema_completeness": {
           "found": false,
           "value": "Organization: name",
-          "progress": "1/2",
+          "progress": "3/4",
           "evidence": [
             "ev_schema_completeness_summary",
-            "ev_schema_completeness_missing"
+            "ev_schema_completeness_missing",
+            "ev_schema_completeness_ok"
           ]
         },
         "criterion_entities": {

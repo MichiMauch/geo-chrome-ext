@@ -1,5 +1,5 @@
 {
-  "total": 19.3,
+  "total": 19.9,
   "pageType": "homepage",
   "categories": {
     "contentClarity": {
@@ -120,24 +120,21 @@
       "recommendations": []
     },
     "machineReadability": {
-      "score": 3.7,
+      "score": 4.3,
       "criteria": {
         "criterion_schema": {
           "found": true,
           "value": "value_schemaTypes",
-          "progress": "1/2",
+          "progress": "2/2",
           "evidence": [
             "ev_schema_found",
-            "ev_schema_other",
-            "ev_schema_target",
-            "ev_schema_too_few"
-          ],
-          "fix": "fix_schema_more"
+            "ev_schema_other"
+          ]
         },
         "criterion_schema_completeness": {
           "found": true,
           "value": "value_complete",
-          "progress": "1/1",
+          "progress": "3/3",
           "evidence": [
             "ev_schema_completeness_summary",
             "ev_schema_completeness_ok"

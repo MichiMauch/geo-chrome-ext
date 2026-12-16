@@ -124,14 +124,13 @@
           "value": "value_schemaTypes",
           "progress": "2/2",
           "evidence": [
-            "ev_schema_found",
-            "ev_schema_other"
+            "ev_schema_found"
           ]
         },
         "criterion_schema_completeness": {
           "found": true,
           "value": "value_complete",
-          "progress": "3/3",
+          "progress": "5/5",
           "evidence": [
             "ev_schema_completeness_summary",
             "ev_schema_completeness_ok"

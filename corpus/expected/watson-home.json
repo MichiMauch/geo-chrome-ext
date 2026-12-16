@@ -1,5 +1,5 @@
 {
-  "total": 18.5,
+  "total": 19.4,
   "pageType": "homepage",
   "categories": {
     "contentClarity": {
@@ -119,17 +119,27 @@
       "recommendations": []
     },
     "machineReadability": {
-      "score": 3,
+      "score": 3.9,
       "criteria": {
         "criterion_schema": {
-          "found": false,
-          "value": "value_noneFound",
-          "progress": "0/2",
+          "found": true,
+          "value": "value_schemaTypes",
+          "progress": "1/2",
           "evidence": [
-            "ev_schema_none",
+            "ev_schema_found",
             "ev_schema_other",
             "ev_schema_target",
             "ev_schema_too_few"
+          ],
+          "fix": "fix_schema_more"
+        },
+        "criterion_schema_completeness": {
+          "found": true,
+          "value": "value_complete",
+          "progress": "2/2",
+          "evidence": [
+            "ev_schema_completeness_summary",
+            "ev_schema_completeness_ok"
           ]
         },
         "criterion_entities": {
@@ -183,9 +193,7 @@
           ]
         }
       },
-      "recommendations": [
-        "no_schema"
-      ]
+      "recommendations": []
     },
     "aiCitation": {
       "score": 1.4,

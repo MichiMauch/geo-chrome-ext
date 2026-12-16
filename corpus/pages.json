@@ -244,5 +244,17 @@
     "url": "https://www.gov.uk/income-tax-rates",
     "kind": "other",
     "why": "Behörde, Tabellen, sehr klar"
+  },
+  {
+    "id": "1541-home",
+    "url": "https://1541.ch/",
+    "kind": "homepage",
+    "why": "WebSite und VideoGame im @graph, Person als Herausgeber"
+  },
+  {
+    "id": "migusto-rezept",
+    "url": "https://migusto.migros.ch/de/rezepte/zuercher-geschnetzeltes/139758",
+    "kind": "other",
+    "why": "Rezeptseite mit Recipe-Schema"
   }
 ]

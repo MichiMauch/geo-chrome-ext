@@ -128,7 +128,6 @@
           "progress": "1/2",
           "evidence": [
             "ev_schema_found",
-            "ev_schema_other",
             "ev_schema_missing_faq",
             "ev_schema_target"
           ],
@@ -137,7 +136,7 @@
         "criterion_schema_completeness": {
           "found": true,
           "value": "value_complete",
-          "progress": "2/2",
+          "progress": "4/4",
           "evidence": [
             "ev_schema_completeness_summary",
             "ev_schema_completeness_ok"

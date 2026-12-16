@@ -289,7 +289,8 @@ export const GEO_CONFIG = {
     },
     // Required fields per Schema.org type. Used to score the completeness of
     // detected JSON-LD blocks beyond the bare @type presence. Article subtypes
-    // without their own entry fall back to Article.
+    // without their own entry fall back to Article, events to Event and
+    // applications to SoftwareApplication.
     schemaRequiredFields: {
       Article: ['headline', 'author', 'datePublished'],
       NewsArticle: ['headline', 'author', 'datePublished'],
@@ -301,6 +302,17 @@ export const GEO_CONFIG = {
       Person: ['name'],
       BreadcrumbList: ['itemListElement'],
       WebPage: ['name'],
+      WebSite: ['name', 'url'],
+      Recipe: ['name', 'image', 'recipeIngredient', 'recipeInstructions'],
+      Event: ['name', 'startDate', 'location'],
+      Course: ['name', 'description'],
+      JobPosting: ['title', 'description', 'datePosted', 'hiringOrganization'],
+      SoftwareApplication: ['name', 'applicationCategory'],
+      VideoGame: ['name'],
+      Book: ['name', 'author'],
+      Movie: ['name'],
+      Dataset: ['name', 'description'],
+      Service: ['name'],
     } as Record<string, string[]>,
     scoring: {
       // Landmarks that give a page its machine-readable skeleton; sums to 1.0

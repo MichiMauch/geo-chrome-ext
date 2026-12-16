@@ -35,3 +35,18 @@ export const LOCAL_BUSINESS_TYPES: readonly string[] = [
   'BikeStore', 'BookStore', 'ClothingStore', 'ElectronicsStore', 'FlowerShop', 'FurnitureStore', 'GardenStore', 'GroceryStore',
   'HardwareStore', 'JewelryStore', 'ShoeStore', 'SportingGoodsStore', 'ToyStore', 'WineStore',
 ];
+
+// Subtypes are validated against the fields of their parent type.
+export const EVENT_TYPES: readonly string[] = [
+  'Event', 'BusinessEvent', 'ChildrensEvent', 'ComedyEvent', 'DanceEvent', 'EducationEvent', 'ExhibitionEvent', 'Festival',
+  'FoodEvent', 'LiteraryEvent', 'MusicEvent', 'SaleEvent', 'ScreeningEvent', 'SocialEvent', 'SportsEvent', 'TheaterEvent', 'VisualArtsEvent',
+];
+export const APPLICATION_TYPES: readonly string[] = ['SoftwareApplication', 'WebApplication', 'MobileApplication'];
+
+// Types that say what a page is about, the way Article does for an article.
+// Deliberately a list: types that describe a part of a page or of another
+// node (ImageObject, VideoObject, Offer, SearchAction, ListItem) stay out.
+export const CONTENT_SCHEMA_TYPES: readonly string[] = [
+  'Recipe', 'HowTo', ...EVENT_TYPES, 'Course', 'JobPosting', 'Book', 'Movie', 'TVSeries', 'Dataset',
+  ...APPLICATION_TYPES, 'VideoGame', 'Game', 'Service',
+];

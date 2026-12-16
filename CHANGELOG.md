@@ -5,6 +5,7 @@
 ### Fixed
 
 - **Redirect by browser language missed when hreflang names a country:** With `ch` instead of `de-CH` the check asked the server for Chamorro and had no request left for a real second language. It now asks for the language that was probably meant.
+- **Recipes, events and other content types counted as missing structured data:** The Schema.org check now counts Recipe, Event and its subtypes, Course, JobPosting, Book, Movie, TVSeries, Dataset, SoftwareApplication, WebApplication, MobileApplication, VideoGame, Game, Service and WebSite. A recipe with correct markup was reported as having none. The required fields of these types are checked as well, and a page that names its content with one of them (or with HowTo) is no longer asked for an Article block because its CMS sets `og:type=article`. Scores rise on the pages concerned, mostly by half a point to one point.
 
 ## [4.14.6] - 2026-12-16
 
