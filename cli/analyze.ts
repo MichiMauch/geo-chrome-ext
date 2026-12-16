@@ -8,6 +8,7 @@ import { extractPageData } from '../src/utils/dom-helpers';
 import { withXRobotsTag } from '../src/utils/x-robots-tag';
 import { checkSitemap, detectBingVerification, pageKey } from '../src/utils/sitemap-check';
 import { checkLanguageRedirect, checkReturnLinks, languagesToTest, loadVersion, type LoadedVersion } from '../src/utils/language-versions';
+import { withHreflangSources } from '../src/utils/hreflang-sources';
 import { PROBE_BOTS, isBlockedResponse } from '../src/utils/bot-access';
 import { runFullAnalysis } from '../src/analyzers';
 import type { BotAccessData, GEOAnalysisResult, HreflangData, LanguageRedirectData } from '../src/types/analysis';
@@ -21,6 +22,10 @@ export const BOT_UAS: Record<string, string> = Object.fromEntries(
 );
 
 const TIMEOUT_MS = 20_000;
+// A firewall may leave a crawler's request hanging instead of refusing it
+const PROBE_TIMEOUT_MS = 10_000;
+// Side files kept in memory; a large site has sitemaps of 50 MB each
+const MAX_CACHED_CHARS = 100_000_000;
 
 export interface FetchedPage {
   requestedUrl: string;
@@ -28,6 +33,7 @@ export interface FetchedPage {
   status: number;
   html: string;
   xRobotsTag: string | null;
+  linkHeader?: string | null;
 }
 
 export interface AnalyzeOptions {
@@ -51,6 +57,7 @@ export class PageFetchError extends Error {
 
 // Plain-text side files (robots.txt, llms.txt, sitemaps, BingSiteAuth.xml) are
 // the same for every page of an origin. Cached per URL for one process.
+let cachedChars = 0;
 const sideFileCache = new Map<string, Promise<{ status: number; headers: [string, string][]; body: string }>>();
 
 // The fetch of the process before anything is installed.
@@ -63,6 +70,7 @@ export function installFetch(userAgent: string = BROWSER_UA, fetchImpl: typeof f
   baseFetch = fetchImpl;
   installedUa = userAgent;
   sideFileCache.clear();
+  cachedChars = 0;
   botProbeCache.clear();
   versionCache.clear();
   languageRedirectCache.clear();
@@ -91,7 +99,13 @@ const cachedFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       body: await res.text(),
     }));
     // A failed request is not cached, the next page may try again
-    entry.catch(() => sideFileCache.delete(url));
+    entry.then(
+      ({ body }) => {
+        if (cachedChars + body.length > MAX_CACHED_CHARS) sideFileCache.delete(url);
+        else cachedChars += body.length;
+      },
+      () => sideFileCache.delete(url)
+    );
     sideFileCache.set(url, entry);
   }
   const { status, headers, body } = await entry;
@@ -115,25 +129,27 @@ export async function fetchPage(url: string, userAgent?: string): Promise<Fetche
     status: res.status,
     html,
     xRobotsTag: res.headers.get('x-robots-tag'),
+    linkHeader: res.headers.get('link'),
   };
 }
 
 // Same rule as the extension's probe: a 401/403/429/… (or a Cloudflare
 // challenge) for a bot while the browser fetch got the page.
 async function probeBots(pageUrl: string): Promise<BotAccessData | undefined> {
-  const checked: string[] = [];
-  const blocked: BotAccessData['blocked'] = [];
-  for (const [bot, userAgent] of Object.entries(PROBE_BOTS)) {
-    let res: Response;
-    try {
-      res = await baseFetch(pageUrl, withUa({ headers: { 'user-agent': userAgent } }));
-    } catch {
-      continue; // network error: says nothing about a block
-    }
-    res.body?.cancel().catch(() => {});
-    checked.push(bot);
-    if (isBlockedResponse(res.status, res.headers)) blocked.push({ bot, status: res.status });
-  }
+  const answers = await Promise.all(
+    Object.entries(PROBE_BOTS).map(async ([bot, userAgent]) => {
+      try {
+        const res = await baseFetch(pageUrl, withUa({ headers: { 'user-agent': userAgent }, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) }));
+        res.body?.cancel().catch(() => {});
+        return { bot, status: res.status, blocked: isBlockedResponse(res.status, res.headers) };
+      } catch {
+        return null; // network error: says nothing about a block
+      }
+    })
+  );
+  const reached = answers.filter((a) => a !== null);
+  const checked = reached.map((a) => a.bot);
+  const blocked = reached.filter((a) => a.blocked).map(({ bot, status }) => ({ bot, status }));
   return checked.length > 0 ? { checked, blocked } : undefined;
 }
 
@@ -185,6 +201,7 @@ export async function analyzeHtml(page: FetchedPage, options: AnalyzeOptions = {
     detectBingVerification(doc, url).catch(() => null),
   ]);
   pageData.sitemap = sitemap && { ...sitemap, bingVerification };
+  pageData.hreflang = withHreflangSources(pageData, page.linkHeader);
 
   if (options.botProbe !== false && /^https?:/.test(url)) {
     const origin = new URL(url).origin;
@@ -207,10 +224,11 @@ export async function analyzeHtml(page: FetchedPage, options: AnalyzeOptions = {
       checkReturnLinks(pageData.hreflang, url, pageData.canonical.href, {
         load: (target) => loadVersionOnce(target, options.mayFetch),
         fromServerHtml: true,
+        linkedFrom: sitemap?.hreflang?.linkedFrom,
       }).catch(() => undefined),
       redirect,
     ]);
-    if (pageData.hreflang) pageData.hreflang.returnLinks = returnLinks;
+    pageData.hreflang.returnLinks = returnLinks;
     pageData.languageRedirect = languageRedirect;
   }
 

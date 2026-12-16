@@ -8,6 +8,7 @@
 
 import type { HreflangData, LanguageRedirectData, ReturnLinkData } from '../types/analysis';
 import { extractHreflang } from './dom-helpers';
+import { hreflangFromLinkHeader } from './hreflang-sources';
 import { pageKey } from './sitemap-check';
 
 const MAX_TARGETS = 8;
@@ -41,9 +42,13 @@ export async function loadVersion(
     }
     const type = res.headers.get('content-type');
     if (type && !/html/i.test(type)) return null;
-    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    // hreflang only counts in the head, and the body is what costs memory
+    const html = await res.text();
+    const headEnd = html.toLowerCase().lastIndexOf('</head');
+    const doc = new DOMParser().parseFromString(headEnd > 0 ? html.slice(0, headEnd) : html, 'text/html');
+    const alternates = [...extractHreflang(doc, finalUrl).alternates, ...hreflangFromLinkHeader(res.headers.get('link'), finalUrl)];
     const lang = doc.documentElement.getAttribute('lang')?.trim().toLowerCase().split(/[-_]/)[0];
-    return { status: res.status, finalUrl, alternates: extractHreflang(doc, finalUrl).alternates, ...(lang ? { lang } : {}) };
+    return { status: res.status, finalUrl, alternates, ...(lang ? { lang } : {}) };
   } catch {
     return null;
   }
@@ -61,6 +66,8 @@ export interface ReturnLinkOptions {
   sameOriginOnly?: boolean;
   // The alternates come from the HTML the server sent, not from a rendered page
   fromServerHtml?: boolean;
+  // Addresses whose sitemap entry names this page
+  linkedFrom?: string[];
 }
 
 /** Fetches the versions the page names and looks for a link back. */
@@ -86,6 +93,7 @@ export async function checkReturnLinks(
   }
   if (targets.size === 0) return undefined;
 
+  const linkedFrom = new Set((options.linkedFrom ?? []).map(addressKey));
   const result: ReturnLinkData = { ok: [], missing: [], unchecked: [], languages: {} };
   const withoutHreflang: ReturnLinkData['missing'] = [];
   const origin = new URL(pageUrl).origin;
@@ -96,6 +104,11 @@ export async function checkReturnLinks(
       const version = reachable ? await load(target.href).catch(() => null) : null;
       if (version?.status === 404 || version?.status === 410) {
         result.missing.push({ ...target, status: version.status });
+        return;
+      }
+      if (linkedFrom.has(key)) {
+        if (version?.lang) result.languages[target.href] = version.lang;
+        result.ok.push(target);
         return;
       }
       // Redirected (login, language choice) or an error: not the page we asked for
@@ -117,8 +130,11 @@ export async function checkReturnLinks(
   // A version without any hreflang may add it by JavaScript. If this page does
   // so as well, the HTML from the server proves nothing.
   if (withoutHreflang.length > 0) {
-    const own = options.fromServerHtml ? null : await load(pageUrl).catch(() => null);
-    const provable = options.fromServerHtml || (own !== null && own.alternates.length > 0);
+    // With hreflang in the sitemap the other entry may stand in a file that
+    // was not read, so its absence proves nothing either.
+    const inSitemap = hreflang.sources?.includes('sitemap') ?? false;
+    const own = options.fromServerHtml || inSitemap ? null : await load(pageUrl).catch(() => null);
+    const provable = !inSitemap && (options.fromServerHtml || (own !== null && own.alternates.length > 0));
     (provable ? result.missing : result.unchecked).push(...withoutHreflang);
   }
   // Answers arrive in any order; the report keeps the order of the page

@@ -356,6 +356,8 @@ export class OnPageSeoAnalyzer extends BaseAnalyzer {
     const h = pageData.hreflang;
     if (!h || (h.alternates.length === 0 && h.languageLinks.length === 0)) return null;
     if (h.alternates.length === 0) {
+      // The sitemap carries hreflang, but is too large to find this page in
+      if (pageData.sitemap?.hreflang && pageData.sitemap.listed === null) return null;
       return {
         score: 0,
         missing: true,
@@ -392,6 +394,10 @@ export class OnPageSeoAnalyzer extends BaseAnalyzer {
     const evidence: EvidenceLine[] = [
       { key: 'ev_hreflang_found', params: { count: langs.length, langs: langs.slice(0, 8).join(', ') } },
     ];
+    if (h.sources?.some((s) => s !== 'html')) {
+      const names = { html: 'HTML <head>', header: 'HTTP Link', sitemap: 'sitemap.xml' };
+      evidence.push({ key: 'ev_hreflang_source', params: { sources: h.sources.map((s) => names[s]).join(', ') } });
+    }
     if (!self) evidence.push({ key: 'ev_hreflang_self_missing' });
     if (!xDefault) evidence.push({ key: 'ev_hreflang_xdefault_missing' });
     if (invalid.length > 0) evidence.push({ key: 'ev_hreflang_invalid', params: { codes: invalid.slice(0, 5).join(', ') } });

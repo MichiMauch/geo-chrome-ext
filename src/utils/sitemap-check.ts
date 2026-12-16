@@ -1,4 +1,5 @@
 import type { SitemapData } from '../types/analysis';
+import { elementText, entryAlternates, readSitemap } from './sitemap-xml';
 
 // Sitemap check for the live analysis: is there a sitemap, does robots.txt
 // point to it, is this page listed, and with a <lastmod>? Bing (the index
@@ -11,6 +12,8 @@ import type { SitemapData } from '../types/analysis';
 
 const MAX_FILES = 30;
 const MAX_DEPTH = 3;
+// Characters read in one walk: two sitemaps of the maximum size (50 MB)
+const MAX_CHARS = 100_000_000;
 // lastmod values: when nearly all entries share one, the CMS writes the
 // build time, not the content change, and search engines learn to ignore it.
 const UNIFORM_MIN_ENTRIES = 10;
@@ -47,22 +50,32 @@ export function sitemapsFromRobots(robotsTxt: string | undefined): string[] {
   return urls;
 }
 
-async function fetchXml(url: string, fetchFn: typeof fetch): Promise<Document | null> {
+// null: no sitemap there. 'unreadable': there may be one, but it could not be
+// read (connection, size limit, gzip file), so nothing follows from it.
+async function fetchSitemap(url: string, fetchFn: typeof fetch): Promise<string | null | 'unreadable'> {
   try {
     const res = await fetchFn(url, { credentials: 'omit' });
     if (!res.ok) return null;
     const text = await res.text();
-    const doc = new DOMParser().parseFromString(text, 'text/xml');
-    if (doc.querySelector('parsererror')) return null;
-    const root = doc.documentElement?.localName;
-    return root === 'urlset' || root === 'sitemapindex' ? doc : null;
+    if (text.startsWith('\u001f') || (/\.gz$/i.test(url) && !text.trimStart().startsWith('<'))) return 'unreadable';
+    return text;
   } catch {
-    return null;
+    return 'unreadable';
   }
 }
 
-const childText = (el: Element, name: string): string =>
-  (Array.from(el.children).find((c) => c.localName === name)?.textContent ?? '').trim();
+// Large sites split their sitemap by country, language and type. Files whose
+// address shares the most words with the page path come first; among equals,
+// types split into few files before those split into many.
+function byRelevance(files: string[], pageUrl: string): string[] {
+  const words = (url: string) => new URL(url).pathname.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const page = new Set(words(pageUrl));
+  const family = (url: string) => url.replace(/\d+/g, '');
+  const sizes = new Map<string, number>();
+  for (const f of files) sizes.set(family(f), (sizes.get(family(f)) ?? 0) + 1);
+  const score = new Map(files.map((f) => [f, new Set(words(f).filter((w) => page.has(w))).size]));
+  return [...files].sort((a, b) => score.get(b)! - score.get(a)! || sizes.get(family(a))! - sizes.get(family(b))!);
+}
 
 /**
  * Bing Webmaster Tools verification: <meta name="msvalidate.01"> or
@@ -84,12 +97,6 @@ export async function detectBingVerification(
   return null;
 }
 
-function newsPublicationDate(url: Element): string | null {
-  const news = Array.from(url.children).find((c) => c.localName === 'news');
-  const date = Array.from(news?.children ?? []).find((c) => c.localName === 'publication_date');
-  return date?.textContent?.trim() || null;
-}
-
 export async function checkSitemap(
   pageUrl: string,
   robotsTxt: string | undefined,
@@ -104,6 +111,7 @@ export async function checkSitemap(
   const visited = new Set<string>();
   let found = false;
   let capped = false;
+  let chars = 0;
   let entries = 0;
   let withLastmod = 0;
   const lastmodCounts = new Map<string, number>();
@@ -111,49 +119,65 @@ export async function checkSitemap(
   // Google News sitemaps carry news:publication_date instead of lastmod
   let pagePublished: string | null = null;
   let listed = false;
+  let usesHreflang = false;
+  const alternates: { hreflang: string; href: string }[] = [];
+  const linkedFrom: string[] = [];
+  const pagePath = new URL(pageUrl).pathname.replace(/\/+$/, '');
 
   // A site often lists a page twice, e.g. in a news sitemap without lastmod
   // and in a regular one with it; the walk goes on until it has a lastmod.
   const visit = async (url: string, depth: number): Promise<void> => {
     if ((listed && pageLastmod) || visited.has(url)) return;
-    if (visited.size >= MAX_FILES) {
+    if (visited.size >= MAX_FILES || chars >= MAX_CHARS) {
       capped = true;
       return;
     }
     visited.add(url);
-    const doc = await fetchXml(url, fetchFn);
-    if (!doc) return;
+    const text = await fetchSitemap(url, fetchFn);
+    if (text === 'unreadable') capped = true;
+    if (text === null || text === 'unreadable') return;
+    chars += text.length;
+    const sitemap = readSitemap(text);
+    if (!sitemap) return;
     found = true;
     const children: string[] = [];
-    for (const el of Array.from(doc.documentElement.children)) {
-      const loc = childText(el, 'loc');
-      if (!loc) continue;
-      if (el.localName === 'sitemap' || (el.localName === 'url' && /\.xml(\.gz)?$/i.test(loc))) {
+    for (const { kind, loc, block } of sitemap.entries) {
+      if (kind === 'sitemap' || /\.xml(\.gz)?$/i.test(loc)) {
         if (hostKey(loc) === host) children.push(loc);
         continue;
       }
-      if (el.localName !== 'url') continue;
       entries++;
-      const lastmod = childText(el, 'lastmod');
+      const lastmod = elementText(block, `${sitemap.prefix}lastmod`);
       if (lastmod) {
         withLastmod++;
         const day = lastmod.slice(0, 10);
         lastmodCounts.set(day, (lastmodCounts.get(day) ?? 0) + 1);
       }
-      if (pageKey(loc) === target) {
+      const isPage = pageKey(loc) === target;
+      if (isPage) {
         listed = true;
         pageLastmod ||= lastmod || null;
-        pagePublished ||= newsPublicationDate(el);
+        pagePublished ||= elementText(block, 'news:publication_date') || null;
       }
+      if (!block.includes('hreflang')) continue;
+      usesHreflang = true;
+      // Reading the links of every entry would take long on a large site
+      if (!isPage && !block.includes(pagePath)) continue;
+      const links = entryAlternates(block);
+      if (isPage) alternates.push(...links);
+      else if (links.some((l) => pageKey(l.href) === target)) linkedFrom.push(loc);
     }
     if (depth >= MAX_DEPTH) {
       if (children.length > 0) capped = true;
       return;
     }
-    for (const child of children) await visit(child, depth + 1);
+    for (const child of byRelevance(children, pageUrl)) await visit(child, depth + 1);
   };
 
   for (const c of candidates) await visit(c, 0);
+
+  // A sitemap that exists but cannot be read here is no missing sitemap
+  if (!found && capped) throw new Error('sitemap not readable');
 
   const topLastmod = Math.max(0, ...lastmodCounts.values());
   return {
@@ -165,5 +189,6 @@ export async function checkSitemap(
     entries,
     lastmodShare: entries > 0 ? withLastmod / entries : 0,
     lastmodUniform: withLastmod >= UNIFORM_MIN_ENTRIES && topLastmod / withLastmod >= UNIFORM_SHARE,
+    ...(usesHreflang ? { hreflang: { alternates, linkedFrom } } : {}),
   };
 }

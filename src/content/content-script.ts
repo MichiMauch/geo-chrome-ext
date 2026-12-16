@@ -10,6 +10,7 @@ import { analyzeCrawlerView } from '../utils/crawler-view';
 import { probeBotAccess } from '../utils/bot-access';
 import { checkSitemap, detectBingVerification } from '../utils/sitemap-check';
 import { checkLanguageRedirect, checkReturnLinks, languagesToTest } from '../utils/language-versions';
+import { withHreflangSources } from '../utils/hreflang-sources';
 import { withXRobotsTag } from '../utils/x-robots-tag';
 import { saveAnalysis } from '../utils/history';
 import { reportAnalysis } from '../utils/analytics';
@@ -145,14 +146,17 @@ chrome.runtime.onMessage.addListener(
             analyzeCrawlerView().catch(() => undefined),
           ]);
           const pageUrl = window.location.href;
-          const [sitemap, bingVerification, returnLinks, languageRedirect] = await Promise.all([
+          const [sitemap, bingVerification, languageRedirect] = await Promise.all([
             checkSitemap(pageUrl, pageData.robotsTxt.content).catch(() => undefined),
             detectBingVerification(document, pageUrl).catch(() => null),
-            checkReturnLinks(pageData.hreflang, pageUrl, pageData.canonical.href, { sameOriginOnly: true }).catch(() => undefined),
             checkLanguageRedirect(pageUrl, languagesToTest(pageData.lang, pageData.hreflang)).catch(() => undefined),
           ]);
           pageData.sitemap = sitemap && { ...sitemap, bingVerification };
-          if (pageData.hreflang) pageData.hreflang.returnLinks = returnLinks;
+          pageData.hreflang = withHreflangSources(pageData, crawlerView?.linkHeader);
+          pageData.hreflang.returnLinks = await checkReturnLinks(pageData.hreflang, pageUrl, pageData.canonical.href, {
+            sameOriginOnly: true,
+            linkedFrom: sitemap?.hreflang?.linkedFrom,
+          }).catch(() => undefined);
           pageData.languageRedirect = languageRedirect;
           pageData.crawlerView = crawlerView;
           // Only when the normal fetch got the page: a block for the bots

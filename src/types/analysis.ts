@@ -171,6 +171,8 @@ export interface HreflangData {
   // Same-site links that switch language (a[hreflang]/a[lang], or a
   // language label pointing to another /xx/ path prefix)
   languageLinks: string[];
+  // Live analyses only: where the alternates come from
+  sources?: ('html' | 'header' | 'sitemap')[];
   // Live analyses only (utils/language-versions.ts)
   returnLinks?: ReturnLinkData;
 }
@@ -273,6 +275,13 @@ export interface SitemapData {
   // Bing Webmaster Tools verification visible from outside (DNS is not);
   // the usual way to switch on IndexNow. Information only, not scored.
   bingVerification?: 'meta' | 'file' | null;
+  // hreflang in the sitemap; absent when no file that was read has any
+  hreflang?: {
+    // Of this page's entry
+    alternates: { hreflang: string; href: string }[];
+    // Addresses of the entries that name this page
+    linkedFrom: string[];
+  };
 }
 
 export interface RobotsMetaData {
@@ -403,6 +412,8 @@ export interface CrawlerViewData {
   missingHeadings: string[];
   // X-Robots-Tag response header of the crawler fetch, if any
   xRobotsTag?: string | null;
+  // Link response header, which may carry hreflang
+  linkHeader?: string | null;
 }
 
 export interface RobotsTxtData {

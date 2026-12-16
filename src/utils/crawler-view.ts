@@ -70,6 +70,7 @@ export async function analyzeCrawlerView(
     }),
     // Same response, so the indexability check can read the header too
     xRobotsTag: response.headers.get('x-robots-tag'),
+    linkHeader: response.headers.get('link'),
   };
 }
 

@@ -1,4 +1,5 @@
 import { normalizeUrl } from './history';
+import { readSitemap } from './sitemap-xml';
 
 // Sitemap discovery for the batch analysis. Everything runs in the page
 // context of the analyzed site, so all fetches are same-origin — that's what
@@ -26,13 +27,10 @@ function isSitemapUrl(url: string): boolean {
 // <url><loc> entries that themselves point at a .xml sitemap are reclassified
 // as child sitemaps so they get expanded, not analyzed.
 export function parseSitemap(xmlText: string, hostname: string): ParsedSitemap {
-  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
-  if (doc.querySelector('parsererror')) return { pages: [], childSitemaps: [] };
-
-  const locsIn = (parent: string): string[] =>
-    Array.from(doc.querySelectorAll(`${parent} > loc`))
-      .map((loc) => (loc.textContent || '').trim())
-      .filter(Boolean);
+  const sitemap = readSitemap(xmlText);
+  if (!sitemap) return { pages: [], childSitemaps: [] };
+  const locs: Record<'url' | 'sitemap', string[]> = { url: [], sitemap: [] };
+  for (const { kind, loc } of sitemap.entries) locs[kind].push(loc);
 
   const childSitemaps: string[] = [];
   const childSeen = new Set<string>();
@@ -43,11 +41,11 @@ export function parseSitemap(xmlText: string, hostname: string): ParsedSitemap {
     childSeen.add(key);
     childSitemaps.push(url);
   };
-  for (const url of locsIn('sitemap')) addChild(url);
+  for (const url of locs.sitemap) addChild(url);
 
   const pages: string[] = [];
   const seen = new Set<string>();
-  for (const url of locsIn('url')) {
+  for (const url of locs.url) {
     if (!sameHost(url, hostname)) continue;
     if (isSitemapUrl(url)) {
       addChild(url);

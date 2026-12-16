@@ -19,6 +19,7 @@
 - **hreflang, links back:** The live analysis fetches up to eight of the language versions a page names and checks whether they name this page in return; Google ignores hreflang without it. Up to half of the criterion's score is lost, in proportion to the versions without a link back (a version answering 404 or 410 counts as one). Versions that cannot be read cost nothing and are listed as not checked; in the browser these are all versions on another origin. New finding “hreflang_no_return”.
 - **hreflang, country instead of language:** Codes are now checked against ISO 639-1 and ISO 3166-1 rather than by shape only. A country alone (`at`, `us`, `ch`) or a swapped pair (`CH-de`) is named as such with the value probably meant (`ch → de-CH`), for every country. Codes that are both (`be`, `ca`, `br`, `uk`) are reported only when the page declares the language of that country. `de_CH` and `en-UK` come with a suggestion too.
 - **Redirect by browser language:** The live analysis requests the page without a language preference and in two languages and reports, without taking points, when they end at different addresses or show different languages. The command line and the check service also test the address that was entered, unless it is the page's `x-default`. New finding “language_redirect”.
+- **hreflang in the XML sitemap and the HTTP header:** The live analysis also reads `xhtml:link` entries of the sitemap and the `Link` response header, which Google treats like links in the page head. Such pages were reported as having no hreflang. The report names the source when it is not the page head alone. A sitemap entry that names the page counts as a link back.
 
 ### Changed
 
@@ -31,6 +32,9 @@
 
 ### Fixed
 
+- **Out of memory on sites with very large sitemaps:** Every sitemap file was turned into a DOM tree, which takes one to two gigabytes for a file of 50 MB (ikea.com crashed the command line). Sitemaps are now read as text, at most 100 million characters per analysis, and files that match the country, language and section of the page are opened first, so the page is found more often. The same reader serves the sitemap discovery of the batch analysis.
+- **Unreadable sitemaps counted as missing:** A sitemap file that could not be loaded (connection error, size limit, gzip) led to “no sitemap” or “page not listed”. It is now left open.
+- **Firewall check waited for hanging requests one after another:** The command line and the check service now send the crawler requests at the same time and wait ten seconds at most (zalando.ch took up to a minute).
 - **Fetch cache of the command line cached POST requests:** After a page analysis in the same process, every request went through the analysis cache keyed by address, so a second API call to the same endpoint got the first answer. Only GET requests are cached now.
 
 ## [4.14.5] - 2026-12-06
