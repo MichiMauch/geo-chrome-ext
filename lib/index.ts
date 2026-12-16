@@ -11,6 +11,7 @@ import type { Lang } from '../src/utils/i18n';
 import { computeHighlightTargets } from '../src/utils/highlight-targets';
 import { analyzeCrawlerView } from '../src/utils/crawler-view';
 import { checkSitemap, detectBingVerification } from '../src/utils/sitemap-check';
+import { checkLanguageRedirect, checkReturnLinks, languagesToTest } from '../src/utils/language-versions';
 import { withXRobotsTag } from '../src/utils/x-robots-tag';
 import { computeContentHash } from '../src/utils/content-hash';
 
@@ -81,11 +82,17 @@ export async function analyzePage(options: AnalyzePageOptions = {}): Promise<GEO
     const anonymousRobots = await fetchAnonymousRobotsMeta(crawlerUrl);
     if (anonymousRobots) pageData.robotsMeta = anonymousRobots;
   }
-  const [sitemap, bingVerification] = await Promise.all([
+  const [sitemap, bingVerification, returnLinks, languageRedirect] = await Promise.all([
     options.unpublished ? undefined : checkSitemap(pageUrl, pageData.robotsTxt.content).catch(() => undefined),
     detectBingVerification(doc, pageUrl).catch(() => null),
+    options.unpublished
+      ? undefined
+      : checkReturnLinks(pageData.hreflang, pageUrl, pageData.canonical.href, { sameOriginOnly: true }).catch(() => undefined),
+    options.unpublished ? undefined : checkLanguageRedirect(pageUrl, languagesToTest(pageData.lang, pageData.hreflang)).catch(() => undefined),
   ]);
   pageData.sitemap = sitemap && { ...sitemap, bingVerification };
+  if (pageData.hreflang) pageData.hreflang.returnLinks = returnLinks;
+  pageData.languageRedirect = languageRedirect;
   pageData.crawlerView = crawlerView;
   if (options.probeBotAccess && crawlerView && crawlerView.status !== 'auth-wall') {
     pageData.botAccess = await options.probeBotAccess(pageUrl).catch(() => undefined);

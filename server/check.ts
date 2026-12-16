@@ -220,7 +220,9 @@ export function runCheck(url: string): Promise<CheckOutput> {
           if (!/<html|<head|<body|<!doctype html/i.test(page.html.slice(0, 5000))) {
             throw new CheckError('not_html', 'This address does not return an HTML page.');
           }
-          const analysis = await analyzeHtml(page);
+          const analysis = await analyzeHtml(page, {
+            mayFetch: (target) => assertRobotsAllow(target).then(() => true, () => false),
+          });
           const reportId = randomBytes(12).toString('base64url');
           return { result: summarize(analysis, url, reportId), reportHtml: generateHtmlReport(analysis) };
         } catch (err) {

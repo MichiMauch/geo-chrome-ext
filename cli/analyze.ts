@@ -6,10 +6,11 @@
 import { installDomGlobals } from './dom';
 import { extractPageData } from '../src/utils/dom-helpers';
 import { withXRobotsTag } from '../src/utils/x-robots-tag';
-import { checkSitemap, detectBingVerification } from '../src/utils/sitemap-check';
+import { checkSitemap, detectBingVerification, pageKey } from '../src/utils/sitemap-check';
+import { checkLanguageRedirect, checkReturnLinks, languagesToTest, loadVersion, type LoadedVersion } from '../src/utils/language-versions';
 import { PROBE_BOTS, isBlockedResponse } from '../src/utils/bot-access';
 import { runFullAnalysis } from '../src/analyzers';
-import type { BotAccessData, GEOAnalysisResult } from '../src/types/analysis';
+import type { BotAccessData, GEOAnalysisResult, HreflangData, LanguageRedirectData } from '../src/types/analysis';
 
 export const BROWSER_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
@@ -33,6 +34,9 @@ export interface AnalyzeOptions {
   userAgent?: string;
   // Probe the page with AI-crawler User-Agents for CDN/firewall blocks
   botProbe?: boolean;
+  // Asked before another language version is fetched (robots.txt of the check
+  // service); a version it refuses counts as not checked
+  mayFetch?: (url: string) => Promise<boolean>;
 }
 
 export class PageFetchError extends Error {
@@ -60,6 +64,8 @@ export function installFetch(userAgent: string = BROWSER_UA, fetchImpl: typeof f
   installedUa = userAgent;
   sideFileCache.clear();
   botProbeCache.clear();
+  versionCache.clear();
+  languageRedirectCache.clear();
   globalThis.fetch = cachedFetch;
 }
 
@@ -135,6 +141,36 @@ async function probeBots(pageUrl: string): Promise<BotAccessData | undefined> {
 // of a sitemap run would multiply the requests by five for nothing.
 const botProbeCache = new Map<string, Promise<BotAccessData | undefined>>();
 
+// In a run over a whole site every version is asked for by each of its
+// siblings; what counts about it is small enough to keep.
+const versionCache = new Map<string, Promise<LoadedVersion | null>>();
+
+const uncachedFetch = ((input: RequestInfo | URL, init?: RequestInit) => baseFetch(input, withUa(init))) as typeof fetch;
+
+function loadVersionOnce(url: string, mayFetch: AnalyzeOptions['mayFetch']): Promise<LoadedVersion | null> {
+  let version = versionCache.get(url);
+  if (!version) {
+    version = (async () => (mayFetch && !(await mayFetch(url)) ? null : loadVersion(url, uncachedFetch)))();
+    versionCache.set(url, version);
+  }
+  return version;
+}
+
+// Like the bot rules, a language redirect belongs to the site: one page per
+// origin is enough. The address someone typed in ("example.ch") counts too, it
+// is where such redirects usually sit.
+const languageRedirectCache = new Map<string, Promise<LanguageRedirectData | undefined>>();
+
+async function probeLanguageRedirect(page: FetchedPage, hreflang: HreflangData | undefined, lang?: string): Promise<LanguageRedirectData | undefined> {
+  const languages = languagesToTest(lang, hreflang);
+  const found = await checkLanguageRedirect(page.finalUrl, languages, uncachedFetch);
+  if (found || page.requestedUrl === page.finalUrl) return found;
+  // Google names a redirecting start page as a use of x-default
+  const entry = pageKey(page.requestedUrl);
+  if (hreflang?.alternates.some((a) => a.hreflang.toLowerCase() === 'x-default' && pageKey(a.href) === entry)) return undefined;
+  return checkLanguageRedirect(page.requestedUrl, languages, uncachedFetch);
+}
+
 /** Analyzes HTML that was fetched (or read from a file) for the given URL. */
 export async function analyzeHtml(page: FetchedPage, options: AnalyzeOptions = {}): Promise<GEOAnalysisResult> {
   installDomGlobals();
@@ -158,6 +194,24 @@ export async function analyzeHtml(page: FetchedPage, options: AnalyzeOptions = {
       botProbeCache.set(origin, probe);
     }
     pageData.botAccess = await probe;
+  }
+
+  if (/^https?:/.test(url)) {
+    const origin = new URL(url).origin;
+    let redirect = languageRedirectCache.get(origin);
+    if (!redirect) {
+      redirect = probeLanguageRedirect(page, pageData.hreflang, pageData.lang).catch(() => undefined);
+      languageRedirectCache.set(origin, redirect);
+    }
+    const [returnLinks, languageRedirect] = await Promise.all([
+      checkReturnLinks(pageData.hreflang, url, pageData.canonical.href, {
+        load: (target) => loadVersionOnce(target, options.mayFetch),
+        fromServerHtml: true,
+      }).catch(() => undefined),
+      redirect,
+    ]);
+    if (pageData.hreflang) pageData.hreflang.returnLinks = returnLinks;
+    pageData.languageRedirect = languageRedirect;
   }
 
   pageData.robotsMeta = withXRobotsTag(pageData.robotsMeta, page.xRobotsTag);

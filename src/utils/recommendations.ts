@@ -75,6 +75,8 @@ const RECOMMENDATION_KEYS: Record<string, RecommendationEntry> = {
   'canonical_missing': { i18nKey: 'rec_canonical_missing', priority: 6, owner: 'dev', effort: 'medium' },
   'hreflang_missing': { i18nKey: 'rec_hreflang_missing', priority: 5, owner: 'dev', effort: 'medium' },
   'hreflang_incomplete': { i18nKey: 'rec_hreflang_incomplete', priority: 3, owner: 'dev', effort: 'medium' },
+  'hreflang_no_return': { i18nKey: 'rec_hreflang_no_return', priority: 5, owner: 'dev', effort: 'medium' },
+  'language_redirect': { i18nKey: 'rec_language_redirect', priority: 4, owner: 'dev', effort: 'medium' },
   'social_cards_missing': { i18nKey: 'rec_social_cards_missing', priority: 5, owner: 'dev', effort: 'medium' },
   'viewport_missing': { i18nKey: 'rec_viewport_missing', priority: 9, owner: 'dev', effort: 'quick' },
   'viewport_misconfigured': { i18nKey: 'rec_viewport_misconfigured', priority: 7, owner: 'dev', effort: 'quick' },

@@ -343,6 +343,9 @@ export const GEO_CONFIG = {
       // Only scored on multilingual pages (hreflang or a language switcher)
       hreflang: 1.0,
     },
+    // Share of the hreflang score lost when no other version links back
+    // (Google then ignores the links); proportional when only some do not.
+    hreflangNoReturnPenalty: 0.5,
     thresholds: {
       titleMinLength: 30,
       titleMaxLength: 60,

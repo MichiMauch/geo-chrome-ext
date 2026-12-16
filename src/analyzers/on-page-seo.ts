@@ -4,14 +4,11 @@ import { GEO_CONFIG } from '../config/geo-config';
 import { hasSchemaType } from '../utils/schema-types';
 import { ARTICLE_SCHEMA_TYPES } from '../utils/page-type';
 import { pageKey } from '../utils/sitemap-check';
+import { checkHreflangCode } from '../utils/hreflang-codes';
 
 // og:image file names that point at a site-wide default rather than an image
 // for this page (logo, placeholder). Only the last path segment is checked.
 const GENERIC_OG_IMAGE = /(^|[-_.])(logo|default|placeholder|fallback)([-_.]|$)/i;
-
-// Shape of a hreflang value: language (ISO 639), optional script, optional
-// region (ISO 3166 or UN M.49), or x-default. Not a full registry check.
-const HREFLANG_CODE = /^(?:x-default|[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?)$/i;
 
 // Short text for evidence lines
 function clip(text: string, max = 60): string {
@@ -268,7 +265,11 @@ export class OnPageSeoAnalyzer extends BaseAnalyzer {
 
     const recommendations: string[] = [];
     if (hreflang?.missing) recommendations.push('hreflang_missing');
-    else if (hreflang && hreflang.score < 0.99) recommendations.push('hreflang_incomplete');
+    else if (hreflang?.incomplete) recommendations.push('hreflang_incomplete');
+    if (hreflang?.noReturn) recommendations.push('hreflang_no_return');
+    // A hint without points: the redirect is a choice of the site, and only
+    // the live analysis can see it
+    if (pageData.languageRedirect) recommendations.push('language_redirect');
     if (titleLen === 0) recommendations.push('title_missing');
     else if (titleLen < config.thresholds.titleMinLength) recommendations.push('title_too_short');
     else if (titleLen > config.thresholds.titleMaxLength) recommendations.push('title_too_long');
@@ -347,27 +348,45 @@ export class OnPageSeoAnalyzer extends BaseAnalyzer {
 
   // hreflang on a multilingual page: present, names this page itself, has an
   // x-default, uses valid codes, and the page's own entry matches <html lang>.
-  // Whether the other versions link back cannot be seen from this page.
+  // Where the live analysis could fetch the other versions, it also counts
+  // whether they link back; versions it could not read cost nothing.
   private evaluateHreflang(
     pageData: PageData
-  ): { score: number; missing: boolean; evidence: EvidenceLine[] } | null {
+  ): { score: number; missing: boolean; incomplete?: boolean; noReturn?: boolean; evidence: EvidenceLine[] } | null {
     const h = pageData.hreflang;
     if (!h || (h.alternates.length === 0 && h.languageLinks.length === 0)) return null;
     if (h.alternates.length === 0) {
       return {
         score: 0,
         missing: true,
-        evidence: [{ key: 'ev_hreflang_missing', params: { count: h.languageLinks.length, example: clip(h.languageLinks[0], 80) } }],
+        evidence: [
+          { key: 'ev_hreflang_missing', params: { count: h.languageLinks.length, example: clip(h.languageLinks[0], 80) } },
+          ...this.languageRedirectEvidence(pageData.languageRedirect),
+        ],
       };
     }
     const own = pageKey(pageData.canonical.href ?? pageData.url);
     const self = h.alternates.find((a) => pageKey(a.href) === own || pageKey(a.href) === pageKey(pageData.url));
     const xDefault = h.alternates.some((a) => a.hreflang.toLowerCase() === 'x-default');
-    const invalid = h.alternates.map((a) => a.hreflang).filter((c) => !HREFLANG_CODE.test(c));
     const pageLang = pageData.lang?.toLowerCase();
+    const returnLinks = h.returnLinks;
+    const issues = h.alternates.flatMap((a) => {
+      const issue = checkHreflangCode(a.hreflang, a === self ? pageLang : returnLinks?.languages[a.href], a.href);
+      return issue ? [issue] : [];
+    });
+    const codesOf = (kind: 'country' | 'invalid') => [
+      ...new Set(issues.filter((i) => i.kind === kind).map((i) => (i.suggestion ? `${i.code} → ${i.suggestion}` : i.code))),
+    ];
+    const invalid = codesOf('invalid');
+    const countries = codesOf('country');
     const selfLang = self?.hreflang.toLowerCase().split('-')[0];
-    const langMatch = !self || !pageLang || selfLang === 'x' || selfLang === pageLang;
-    const score = (self ? 0.4 : 0) + (xDefault ? 0.2 : 0) + (invalid.length === 0 ? 0.2 : 0) + (langMatch ? 0.2 : 0);
+    // A country code is reported as such, not a second time as a mismatch
+    const langMatch =
+      !self || !pageLang || selfLang === 'x' || selfLang === pageLang || issues.some((i) => i.kind === 'country' && i.code === self.hreflang);
+    const base = (self ? 0.4 : 0) + (xDefault ? 0.2 : 0) + (issues.length === 0 ? 0.2 : 0) + (langMatch ? 0.2 : 0);
+    const noReturn = returnLinks?.missing ?? [];
+    const read = noReturn.length + (returnLinks?.ok.length ?? 0);
+    const score = base * (1 - (read > 0 ? (noReturn.length / read) * GEO_CONFIG.onPageSeo.hreflangNoReturnPenalty : 0));
 
     const langs = [...new Set(h.alternates.map((a) => a.hreflang))];
     const evidence: EvidenceLine[] = [
@@ -377,7 +396,30 @@ export class OnPageSeoAnalyzer extends BaseAnalyzer {
     if (!xDefault) evidence.push({ key: 'ev_hreflang_xdefault_missing' });
     if (invalid.length > 0) evidence.push({ key: 'ev_hreflang_invalid', params: { codes: invalid.slice(0, 5).join(', ') } });
     if (!langMatch && self) evidence.push({ key: 'ev_hreflang_lang_mismatch', params: { hreflang: self.hreflang, lang: pageLang ?? '' } });
-    return { score, missing: false, evidence };
+    if (countries.length > 0) evidence.push({ key: 'ev_hreflang_country', params: { codes: countries.slice(0, 5).join(', ') } });
+    const name = (v: { hreflang: string; href: string; status?: number }) =>
+      `${v.hreflang} (${v.status ? `HTTP ${v.status}, ` : ''}${clip(v.href, 80)})`;
+    if (noReturn.length > 0) {
+      evidence.push({ key: 'ev_hreflang_return_missing', params: { count: noReturn.length, total: read, versions: noReturn.slice(0, 3).map(name).join(', ') } });
+    } else if (read > 0) {
+      evidence.push({ key: 'ev_hreflang_return_ok', params: { count: read } });
+    }
+    if (returnLinks && returnLinks.unchecked.length > 0) {
+      evidence.push({
+        key: 'ev_hreflang_return_unchecked',
+        params: { count: returnLinks.unchecked.length, versions: returnLinks.unchecked.slice(0, 5).map((v) => v.hreflang).join(', ') },
+      });
+    }
+    evidence.push(...this.languageRedirectEvidence(pageData.languageRedirect));
+    return { score, missing: false, incomplete: base < 0.99, noReturn: noReturn.length > 0, evidence };
+  }
+
+  private languageRedirectEvidence(redirect: PageData['languageRedirect']): EvidenceLine[] {
+    if (!redirect) return [];
+    const targets = redirect.variants
+      .map((v) => `${v.language} → ${redirect.kind === 'redirect' ? clip(v.url, 80) : (v.lang ?? '?')}`)
+      .join(', ');
+    return [{ key: redirect.kind === 'redirect' ? 'ev_languageRedirect' : 'ev_languageContent', params: { url: clip(redirect.url, 80), targets } }];
   }
 
   // Remaining share of the indexability score under snippet limits

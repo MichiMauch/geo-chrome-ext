@@ -146,6 +146,8 @@ export interface PageData {
   canonical: CanonicalData;
   // Absent in analyses stored before hreflang was checked
   hreflang?: HreflangData;
+  // Live analyses only, and only when the server does it
+  languageRedirect?: LanguageRedirectData;
   // Absent in analyses stored before tables were read
   tables?: TableData[];
   // Absent in analyses stored before local business data was checked
@@ -169,6 +171,28 @@ export interface HreflangData {
   // Same-site links that switch language (a[hreflang]/a[lang], or a
   // language label pointing to another /xx/ path prefix)
   languageLinks: string[];
+  // Live analyses only (utils/language-versions.ts)
+  returnLinks?: ReturnLinkData;
+}
+
+// Whether the other language versions name this page in their hreflang
+export interface ReturnLinkData {
+  ok: { hreflang: string; href: string }[];
+  // status: the version does not exist (404, 410)
+  missing: { hreflang: string; href: string; status?: number }[];
+  // Not reachable from here, so nothing is claimed about them
+  unchecked: { hreflang: string; href: string }[];
+  // href → language the version declares in <html lang>
+  languages: Record<string, string>;
+}
+
+// One address that answers differently depending on Accept-Language
+export interface LanguageRedirectData {
+  url: string;
+  // redirect: other address; content: same address in another language
+  kind: 'redirect' | 'content';
+  // language '*' is a request without a preference, like Googlebot's
+  variants: { language: string; url: string; lang?: string }[];
 }
 
 // Contact details visible anywhere on the page (footer included), to judge
