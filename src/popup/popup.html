@@ -245,6 +245,19 @@
     </div>
   </footer>
 
+  <!-- Shown before Chrome's own permission dialog, whose wording ("read and
+       change your data") the extension cannot change: says in our words what
+       the per-site access is for. -->
+  <dialog id="site-access-dialog" aria-labelledby="site-access-title" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl p-5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 shadow-xl backdrop:bg-black/40">
+    <h2 id="site-access-title" class="text-base font-semibold text-gray-900 dark:text-white mb-3 break-words"></h2>
+    <p class="text-sm mb-2" data-i18n="ui_siteAccessWhy">Chrome will now ask for access to this website.</p>
+    <p class="text-xs text-gray-500 dark:text-gray-400 mb-5" data-i18n="ui_siteAccessChange">Chrome calls this “read and change”.</p>
+    <div class="flex justify-end gap-2">
+      <button id="site-access-cancel" type="button" class="cursor-pointer px-4 py-2 text-sm rounded-lg text-gray-600 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#33CCCC]" data-i18n="ui_siteAccessCancel">Cancel</button>
+      <button id="site-access-allow" type="button" class="cursor-pointer px-4 py-2 text-sm rounded-lg bg-[#33CCCC] text-white hover:bg-[#2BA3A3] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#33CCCC]" data-i18n="ui_siteAccessAllow">Allow access</button>
+    </div>
+  </dialog>
+
   <script type="module" src="popup.js"></script>
 </body>
 </html>

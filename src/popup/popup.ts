@@ -980,12 +980,39 @@ async function showNeedsClick() {
 }
 
 allowSiteBtnEl.addEventListener('click', () => {
+  if (activeTabUrl) openSiteAccessDialog(activeTabUrl);
+});
+
+// Our explanation before Chrome's permission dialog. Only the "Allow" click
+// inside it calls chrome.permissions.request (needs that click's gesture).
+const siteAccessDialogEl = document.getElementById('site-access-dialog') as HTMLDialogElement;
+const siteAccessTitleEl = document.getElementById('site-access-title')!;
+let siteAccessUrl: string | null = null;
+
+function openSiteAccessDialog(url: string) {
+  siteAccessUrl = url;
+  siteAccessTitleEl.textContent = t('ui_siteAccessTitle', { host: siteHost(url) });
+  if (!siteAccessDialogEl.open) siteAccessDialogEl.showModal();
+}
+
+document.getElementById('site-access-cancel')!.addEventListener('click', () => {
+  siteAccessDialogEl.close();
+});
+
+document.getElementById('site-access-allow')!.addEventListener('click', () => {
+  const url = siteAccessUrl;
+  siteAccessDialogEl.close();
+  if (!url) return;
   // No await before the request: it needs this click's user gesture
-  void requestSiteAccess(activeTabUrl).then((granted) => {
-    if (granted) {
-      activeTabHasAccess = true;
-      startAnalysis();
+  void requestSiteAccess(url).then(async (granted) => {
+    if (!granted) {
+      // Declined in Chrome's dialog: the icon click still works
+      await showNeedsClick();
+      return;
     }
+    if (activeTabUrl === url) activeTabHasAccess = true;
+    await clearCache(url);
+    startAnalysis();
   });
 });
 
@@ -1288,6 +1315,14 @@ let lastRefresh = 0;
 const REFRESH_THROTTLE_MS = 5000;
 const refreshBtnEl = document.getElementById('refresh-btn')!;
 refreshBtnEl.addEventListener('click', async () => {
+  // A page other than the analyzed one has no activeTab grant: explain and
+  // ask once for this site. The dialog's "Allow" starts the analysis; on
+  // "Cancel" the panel keeps the previous result. Not throttled, so a
+  // cancelled dialog can be reopened right away.
+  if (activeTabUrl && activeTabUrl !== analyzedUrl && !activeTabHasAccess && sitePattern(activeTabUrl)) {
+    openSiteAccessDialog(activeTabUrl);
+    return;
+  }
   const now = Date.now();
   if (now - lastRefresh < REFRESH_THROTTLE_MS) {
     // Brief visual feedback
@@ -1296,13 +1331,6 @@ refreshBtnEl.addEventListener('click', async () => {
     return;
   }
   lastRefresh = now;
-  // A page other than the analyzed one has no activeTab grant: ask once for
-  // this site. Must happen before the first await (user gesture). Chrome
-  // shows no dialog when access is already there; if the user declines, the
-  // analysis ends in the "click the icon" state with the allow button.
-  if (activeTabUrl && activeTabUrl !== analyzedUrl && !activeTabHasAccess && sitePattern(activeTabUrl)) {
-    if (await requestSiteAccess(activeTabUrl)) activeTabHasAccess = true;
-  }
   const tab = await getTargetTab();
   if (tab?.url) await clearCache(tab.url);
   startAnalysis();
