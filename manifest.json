@@ -4,6 +4,7 @@
   "version": "4.14.6",
   "description": "Analyzes web pages for Generative Engine Optimization (GEO) with score tracking, trend analysis and history - geo.mauch.rocks",
   "permissions": ["activeTab", "scripting", "storage", "alarms", "sidePanel", "tabs", "declarativeNetRequestWithHostAccess"],
+  "optional_host_permissions": ["*://*/*"],
   "background": {
     "service_worker": "background/service-worker.js"
   },

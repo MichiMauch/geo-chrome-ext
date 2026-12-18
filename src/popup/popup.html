@@ -73,7 +73,7 @@
       <svg class="w-3.5 h-3.5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
       </svg>
-      <span class="flex-1" data-i18n="ui_otherPageDetected">Click the extension icon to analyze this page</span>
+      <span class="flex-1" data-i18n="ui_newPageBanner">New page: click ↻ to analyze it</span>
     </div>
 
     <!-- Gesamtscore -->
@@ -167,6 +167,12 @@
     </div>
     <p class="text-gray-700 dark:text-gray-300 font-medium mb-2" data-i18n="ui_clickIconTitle">New page detected</p>
     <p class="text-gray-500 dark:text-gray-400 text-sm" data-i18n="ui_otherPageDetected">Click the extension icon to analyze this page</p>
+    <!-- Alternative to the icon click: grant this site once (optional host
+         permission), then the refresh button works here after page switches. -->
+    <div id="allow-site" class="hidden mt-5 flex flex-col items-center">
+      <button id="allow-site-btn" class="cursor-pointer px-4 py-2 bg-[#33CCCC] text-white text-sm rounded-lg hover:bg-[#2BA3A3] transition-colors"></button>
+      <p class="mt-2 text-gray-500 dark:text-gray-400 text-xs" data-i18n="ui_allowSiteHint">Then ↻ in the panel is enough on this site, also after you switch pages.</p>
+    </div>
   </div>
 
   <!-- Error State -->

@@ -46,7 +46,7 @@ test.beforeAll(async () => {
       res.end(`<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/artikel/waermepumpe</loc><lastmod>2026-10-20</lastmod></url></urlset>`);
       return;
     }
-    if (path === '/artikel/waermepumpe') {
+    if (path === '/artikel/waermepumpe' || path === '/artikel/zweite') {
       // A CDN-style rule: OpenAI crawlers get 403, everybody else the page
       if (/GPTBot|OAI-SearchBot|ClaudeBot|PerplexityBot/.test(ua)) botRequests.push(ua.match(/(GPTBot|OAI-SearchBot|ClaudeBot|PerplexityBot)/)![1]);
       if (/GPTBot|OAI-SearchBot/.test(ua)) {
@@ -69,7 +69,8 @@ test.beforeAll(async () => {
   cpSync(join(process.cwd(), 'dist'), extensionDir, { recursive: true });
   const manifestPath = join(extensionDir, 'manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  manifest.host_permissions = ['http://127.0.0.1/*'];
+  // Same pattern the panel asks for when the user allows a site
+  manifest.host_permissions = ['*://127.0.0.1/*'];
   writeFileSync(manifestPath, JSON.stringify(manifest));
 
   context = await chromium.launchPersistentContext('', {
@@ -138,4 +139,37 @@ test('analysiert eine Seite im echten Chrome, inklusive Bot-Abruf und Sitemap', 
   const webCheck = panel.locator('#web-check-link');
   await expect(webCheck).toBeHidden();
   await expect(webCheck).toHaveAttribute('title', /Öffnet diese Adresse auf geo\.mauch\.rocks\/check/);
+});
+
+test('Reload im offenen Panel analysiert die nächste Seite, auch bei doppelt injiziertem Script', async () => {
+  const page = await context.newPage();
+  // Own address, so the tab query does not find the first test's tab
+  const first = `${origin}/artikel/waermepumpe?test=reload`;
+  await page.goto(first);
+  const tabId = await worker.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url });
+    return tab.id!;
+  }, first);
+
+  const extensionId = new URL(worker.url()).host;
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/popup/popup.html?tabId=${tabId}`);
+  await expect(panel.locator('#recommendations-section')).toBeVisible({ timeout: 45_000 });
+
+  // Next page in the same tab: the old content script is gone
+  const next = `${origin}/artikel/zweite`;
+  await page.goto(next);
+  // Toolbar click and panel can both inject: the listener must exist once
+  await worker.evaluate(async (id) => {
+    for (let i = 0; i < 2; i++) {
+      await chrome.scripting.executeScript({ target: { tabId: id }, files: ['content/content-script.js'] });
+    }
+  }, tabId);
+
+  const before = botRequests.length;
+  await panel.locator('#refresh-btn').click();
+  await expect(panel.locator('#page-url')).toContainText('/artikel/zweite', { timeout: 45_000 });
+  await expect(panel.locator('#recommendations-section')).toBeVisible();
+  // One analysis = one probe per bot (four), not two
+  expect(botRequests.length - before).toBe(4);
 });

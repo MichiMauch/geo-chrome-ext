@@ -78,130 +78,139 @@ async function runBatchAnalysis(maxPages: number): Promise<void> {
 // Initialize i18n for analyzer strings
 initI18n();
 
-// Listen for messages from the popup
-chrome.runtime.onMessage.addListener(
-  (
-    message: { action: string; targets?: HighlightTarget[]; severity?: string; maxPages?: number },
-    _sender: chrome.runtime.MessageSender,
-    sendResponse: (
-      response:
-        | AnalyzeResponse
-        | { hash: string }
-        | { count: number }
-        | { cleared: boolean }
-        | { started: boolean }
-    ) => void
-  ) => {
-    if (message.action === 'getHash') {
-      sendResponse({ hash: computeContentHash() });
-      return false;
-    }
-
-    // Mark the affected elements on the page and scroll to the first one.
-    if (message.action === 'highlight') {
-      const targets = message.targets || [];
-      const severity =
-        message.severity === 'high' || message.severity === 'info'
-          ? message.severity
-          : 'medium';
-      const count = applyHighlights(targets, severity);
-      if (count > 0) scrollToFirst(targets);
-      sendResponse({ count });
-      return false;
-    }
-
-    if (message.action === 'clear-highlights') {
-      clearHighlights();
-      sendResponse({ cleared: true });
-      return false;
-    }
-
-    if (message.action === 'batch-analyze') {
-      void runBatchAnalysis(
-        typeof message.maxPages === 'number' ? message.maxPages : 10
-      );
-      sendResponse({ started: true });
-      return false;
-    }
-
-    if (message.action === 'analyze') {
-      // Stale markers from a previous round must not survive a re-analysis.
-      clearHighlights();
-
-      // Handle async analysis
-      (async () => {
-        try {
-          // Load saved language before analysis
-          const data = await chrome.storage.local.get('geo_lang');
-          if (data['geo_lang']) {
-            setLang(data['geo_lang'] as Lang);
-          }
-
-          // Extract page data from DOM (async for llms.txt fetch). In
-          // parallel, re-fetch the page the way a JS-less AI crawler would see
-          // it — the comparison is what keeps client-rendered sites from
-          // scoring on content no bot ever receives.
-          const [pageData, crawlerView] = await Promise.all([
-            extractPageData(),
-            analyzeCrawlerView().catch(() => undefined),
-          ]);
-          const pageUrl = window.location.href;
-          const [sitemap, bingVerification, languageRedirect] = await Promise.all([
-            checkSitemap(pageUrl, pageData.robotsTxt.content).catch(() => undefined),
-            detectBingVerification(document, pageUrl).catch(() => null),
-            checkLanguageRedirect(pageUrl, languagesToTest(pageData.lang, pageData.hreflang)).catch(() => undefined),
-          ]);
-          pageData.sitemap = sitemap && { ...sitemap, bingVerification };
-          pageData.hreflang = withHreflangSources(pageData, crawlerView?.linkHeader);
-          pageData.hreflang.returnLinks = await checkReturnLinks(pageData.hreflang, pageUrl, pageData.canonical.href, {
-            sameOriginOnly: true,
-            linkedFrom: sitemap?.hreflang?.linkedFrom,
-          }).catch(() => undefined);
-          pageData.languageRedirect = languageRedirect;
-          pageData.crawlerView = crawlerView;
-          // Only when the normal fetch got the page: a block for the bots
-          // alone is then specific to them.
-          if (crawlerView && crawlerView.status !== 'auth-wall') {
-            pageData.botAccess = await probeBotAccess().catch(() => undefined);
-          }
-          // noindex can also come as an HTTP header; only the crawler fetch
-          // sees the response headers of the page.
-          pageData.robotsMeta = withXRobotsTag(pageData.robotsMeta, crawlerView?.xRobotsTag);
-
-          // Run full analysis
-          const result = runFullAnalysis(pageData);
-          result.crawlerView = crawlerView;
-
-          // Selectors of the elements behind each recommendation, for the
-          // "show on page" buttons in the panel. Collectors only run for
-          // recommendations the analysis actually fired.
-          const fired = new Set(
-            Object.values(result.categories).flatMap((c) => c.recommendations)
-          );
-          result.highlightTargets = computeHighlightTargets(document, fired);
-
-          // Heading outline for the collapsible structure view in the panel.
-          // Live-response only — saveAnalysis persists just the score summary.
-          result.headings = pageData.headings;
-
-          sendResponse({
-            success: true,
-            result,
-          });
-        } catch (error) {
-          console.error('GEO Analyzer error:', error);
-          sendResponse({
-            success: false,
-            error: error instanceof Error ? error.message : 'Unknown error',
-          });
-        }
-      })();
-    }
-
-    // Return true to indicate async response
-    return true;
+// Listen for messages from the popup.
+// The script can be injected twice into one page (toolbar click from the
+// service worker, then the panel after a host-permission grant). Both copies
+// share the isolated world, so the later one removes the earlier listener and
+// each message is answered (and each analysis run) once.
+type GeoListener = Parameters<typeof chrome.runtime.onMessage.addListener>[0];
+const geoWindow = window as unknown as { __geoAnalyzerListener?: GeoListener };
+if (geoWindow.__geoAnalyzerListener) {
+  chrome.runtime.onMessage.removeListener(geoWindow.__geoAnalyzerListener);
+}
+const geoListener: GeoListener = (
+  message: { action: string; targets?: HighlightTarget[]; severity?: string; maxPages?: number },
+  _sender: chrome.runtime.MessageSender,
+  sendResponse: (
+    response:
+      | AnalyzeResponse
+      | { hash: string }
+      | { count: number }
+      | { cleared: boolean }
+      | { started: boolean }
+  ) => void
+) => {
+  if (message.action === 'getHash') {
+    sendResponse({ hash: computeContentHash() });
+    return false;
   }
-);
+
+  // Mark the affected elements on the page and scroll to the first one.
+  if (message.action === 'highlight') {
+    const targets = message.targets || [];
+    const severity =
+      message.severity === 'high' || message.severity === 'info'
+        ? message.severity
+        : 'medium';
+    const count = applyHighlights(targets, severity);
+    if (count > 0) scrollToFirst(targets);
+    sendResponse({ count });
+    return false;
+  }
+
+  if (message.action === 'clear-highlights') {
+    clearHighlights();
+    sendResponse({ cleared: true });
+    return false;
+  }
+
+  if (message.action === 'batch-analyze') {
+    void runBatchAnalysis(
+      typeof message.maxPages === 'number' ? message.maxPages : 10
+    );
+    sendResponse({ started: true });
+    return false;
+  }
+
+  if (message.action === 'analyze') {
+    // Stale markers from a previous round must not survive a re-analysis.
+    clearHighlights();
+
+    // Handle async analysis
+    (async () => {
+      try {
+        // Load saved language before analysis
+        const data = await chrome.storage.local.get('geo_lang');
+        if (data['geo_lang']) {
+          setLang(data['geo_lang'] as Lang);
+        }
+
+        // Extract page data from DOM (async for llms.txt fetch). In
+        // parallel, re-fetch the page the way a JS-less AI crawler would see
+        // it — the comparison is what keeps client-rendered sites from
+        // scoring on content no bot ever receives.
+        const [pageData, crawlerView] = await Promise.all([
+          extractPageData(),
+          analyzeCrawlerView().catch(() => undefined),
+        ]);
+        const pageUrl = window.location.href;
+        const [sitemap, bingVerification, languageRedirect] = await Promise.all([
+          checkSitemap(pageUrl, pageData.robotsTxt.content).catch(() => undefined),
+          detectBingVerification(document, pageUrl).catch(() => null),
+          checkLanguageRedirect(pageUrl, languagesToTest(pageData.lang, pageData.hreflang)).catch(() => undefined),
+        ]);
+        pageData.sitemap = sitemap && { ...sitemap, bingVerification };
+        pageData.hreflang = withHreflangSources(pageData, crawlerView?.linkHeader);
+        pageData.hreflang.returnLinks = await checkReturnLinks(pageData.hreflang, pageUrl, pageData.canonical.href, {
+          sameOriginOnly: true,
+          linkedFrom: sitemap?.hreflang?.linkedFrom,
+        }).catch(() => undefined);
+        pageData.languageRedirect = languageRedirect;
+        pageData.crawlerView = crawlerView;
+        // Only when the normal fetch got the page: a block for the bots
+        // alone is then specific to them.
+        if (crawlerView && crawlerView.status !== 'auth-wall') {
+          pageData.botAccess = await probeBotAccess().catch(() => undefined);
+        }
+        // noindex can also come as an HTTP header; only the crawler fetch
+        // sees the response headers of the page.
+        pageData.robotsMeta = withXRobotsTag(pageData.robotsMeta, crawlerView?.xRobotsTag);
+
+        // Run full analysis
+        const result = runFullAnalysis(pageData);
+        result.crawlerView = crawlerView;
+
+        // Selectors of the elements behind each recommendation, for the
+        // "show on page" buttons in the panel. Collectors only run for
+        // recommendations the analysis actually fired.
+        const fired = new Set(
+          Object.values(result.categories).flatMap((c) => c.recommendations)
+        );
+        result.highlightTargets = computeHighlightTargets(document, fired);
+
+        // Heading outline for the collapsible structure view in the panel.
+        // Live-response only — saveAnalysis persists just the score summary.
+        result.headings = pageData.headings;
+
+        sendResponse({
+          success: true,
+          result,
+        });
+      } catch (error) {
+        console.error('GEO Analyzer error:', error);
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+    })();
+  }
+
+  // Return true to indicate async response
+  return true;
+};
+geoWindow.__geoAnalyzerListener = geoListener;
+chrome.runtime.onMessage.addListener(geoListener);
 
 // Log that content script is loaded (for debugging)
 console.log('GEO Analyzer content script loaded');

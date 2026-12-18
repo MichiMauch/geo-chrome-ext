@@ -17,6 +17,7 @@ import { generateHtmlReport } from '../utils/export-html';
 import { webCheckUrl } from '../utils/web-check';
 import { renderSparkline } from '../utils/sparkline';
 import { loadCache, saveCache, clearCache } from '../utils/cache';
+import { sitePattern, siteHost, hasSiteAccess, requestSiteAccess } from '../utils/site-access';
 import { getFixSnippet, getSnippetLanguageLabel } from '../utils/fix-snippets';
 import { getRecommendationPriority, recommendationMeta, VISIBLE_RECOMMENDATIONS } from '../utils/recommendations';
 
@@ -62,6 +63,8 @@ const retryBtn = document.getElementById('retry-btn')!;
 // Rendered as its own instructional state instead of the error state,
 // because a retry button cannot fix a missing permission grant.
 const NEEDS_ICON_CLICK = '__needs_icon_click__';
+const allowSiteEl = document.getElementById('allow-site')!;
+const allowSiteBtnEl = document.getElementById('allow-site-btn')!;
 
 const totalScoreEl = document.getElementById('total-score')!;
 const scoreBadgeEl = document.getElementById('score-badge')!;
@@ -101,6 +104,19 @@ const tabChangeBannerEl = document.getElementById('tab-change-banner')!;
 let historyOpen = false;
 let lastResult: GEOAnalysisResult | null = null;
 let analyzedUrl: string | null = null;
+// URL of the tab the panel currently looks at, and whether the user allowed
+// this site (optional host permission). Kept up to date by the tab listeners
+// so click handlers can decide synchronously: chrome.permissions.request
+// needs the click's user gesture, any await before it loses that.
+let activeTabUrl: string | null = null;
+let activeTabHasAccess = false;
+
+async function trackActiveTab(url: string | undefined) {
+  activeTabUrl = url ?? null;
+  const access = await hasSiteAccess(url);
+  // Ignore a stale answer when the tab changed in the meantime
+  if (activeTabUrl === (url ?? null)) activeTabHasAccess = access;
+}
 // Recommendation key whose elements are currently marked on the page.
 // Single-active by design: activating another key replaces the markers.
 let activeHighlightKey: string | null = null;
@@ -756,26 +772,37 @@ async function startAnalysis() {
       return;
     }
 
+    void trackActiveTab(tab.url);
+
     // Content script injection is normally done by the service worker's
-    // onClicked handler — that's where the activeTab grant is freshest. We
-    // skip it here in the side-panel flow to avoid the "Extension manifest
-    // must request permission to access this host" error that Chrome
-    // returns when executeScript is called from the side-panel context.
+    // onClicked handler — that's where the activeTab grant is freshest.
+    // From the side panel, executeScript only works with a real host
+    // permission; without one Chrome answers "Extension manifest must
+    // request permission to access this host".
     //
-    // Exception: the popup-window fallback (?tabId=…) — those windows can
-    // open through the chrome.windows.create fallback path where the SW
-    // didn't get a chance to inject (e.g. sidePanel.open failed). Re-attempt
-    // here as a safety net, but don't fail loud if it errors.
+    // So the panel injects itself in two cases, and only when the script
+    // is not running on the page yet:
+    // - the user allowed this site (optional host permission), which is what
+    //   lets the refresh button analyze a new page in the open panel;
+    // - the popup-window fallback (?tabId=…), where the SW may not have
+    //   injected (e.g. sidePanel.open failed). Safety net, not fail-loud.
     let injectError: unknown = null;
-    if (getForcedTabId() !== null) {
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ['content/content-script.js'],
-        });
-      } catch (err) {
-        injectError = err;
-        console.warn('executeScript failed (popup-window fallback):', err);
+    const siteAccess = await hasSiteAccess(tab.url);
+    if (siteAccess || getForcedTabId() !== null) {
+      const running = await chrome.tabs
+        .sendMessage(tab.id, { action: 'getHash' })
+        .then((resp) => Boolean(resp?.hash))
+        .catch(() => false);
+      if (!running) {
+        try {
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: ['content/content-script.js'],
+          });
+        } catch (err) {
+          injectError = err;
+          console.warn('executeScript from the panel failed:', err);
+        }
       }
     }
 
@@ -789,6 +816,8 @@ async function startAnalysis() {
         const cached = await loadCache(tab.url);
         if (cached && cached.hash === hashResp.hash) {
           lastResult = cached.result;
+          analyzedUrl = tab.url;
+          hideTabChangeBanner();
           exportBtnEl.classList.remove('opacity-30', 'pointer-events-none');
           exportBtnEl.removeAttribute('disabled');
           historyToggleEl.classList.remove('hidden');
@@ -928,7 +957,7 @@ async function startAnalysis() {
     }
   } catch (error) {
     if (error instanceof Error && error.message === NEEDS_ICON_CLICK) {
-      showState('needs-click');
+      await showNeedsClick();
       return;
     }
     console.error('Analysis error:', error);
@@ -937,6 +966,28 @@ async function startAnalysis() {
     showState('error');
   }
 }
+
+// "Click the icon" state. If the site can be allowed (http/https, not yet
+// granted), also offer the one-time grant that makes the refresh button work.
+async function showNeedsClick() {
+  const tab = await getTargetTab();
+  const url = tab?.url;
+  activeTabUrl = url ?? null;
+  const offer = Boolean(sitePattern(url)) && !(await hasSiteAccess(url));
+  allowSiteBtnEl.textContent = t('ui_allowSite', { host: siteHost(url) });
+  allowSiteEl.classList.toggle('hidden', !offer);
+  showState('needs-click');
+}
+
+allowSiteBtnEl.addEventListener('click', () => {
+  // No await before the request: it needs this click's user gesture
+  void requestSiteAccess(activeTabUrl).then((granted) => {
+    if (granted) {
+      activeTabHasAccess = true;
+      startAnalysis();
+    }
+  });
+});
 
 // Export report
 exportBtnEl.addEventListener('click', () => {
@@ -1073,6 +1124,7 @@ async function checkActiveTab() {
   if (getForcedTabId() !== null) return;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    void trackActiveTab(tab?.url);
     if (!tab?.url) return;
     if (!isSupportedUrl(tab.url)) {
       hideTabChangeBanner();
@@ -1089,8 +1141,9 @@ async function checkActiveTab() {
 }
 
 // Tab tracking only updates the informational banner — analysis is NOT
-// auto-triggered. The user needs to click the toolbar icon to grant
-// activeTab for the new tab; the service worker then messages us to re-run.
+// auto-triggered. The user starts it with the refresh button (which asks
+// once per site for access) or the toolbar icon (activeTab grant; the
+// service worker then messages us to re-run).
 chrome.tabs.onActivated.addListener(() => {
   checkActiveTab();
 });
@@ -1100,6 +1153,10 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
     checkActiveTab();
   }
 });
+
+// Access granted or revoked elsewhere (chrome://extensions, site menu)
+chrome.permissions.onAdded.addListener(() => void trackActiveTab(activeTabUrl ?? undefined));
+chrome.permissions.onRemoved.addListener(() => void trackActiveTab(activeTabUrl ?? undefined));
 
 // Sitemap batch analysis: the content script does the work (same-origin
 // fetches + analysis + saving); the panel only triggers it and shows
@@ -1239,6 +1296,13 @@ refreshBtnEl.addEventListener('click', async () => {
     return;
   }
   lastRefresh = now;
+  // A page other than the analyzed one has no activeTab grant: ask once for
+  // this site. Must happen before the first await (user gesture). Chrome
+  // shows no dialog when access is already there; if the user declines, the
+  // analysis ends in the "click the icon" state with the allow button.
+  if (activeTabUrl && activeTabUrl !== analyzedUrl && !activeTabHasAccess && sitePattern(activeTabUrl)) {
+    if (await requestSiteAccess(activeTabUrl)) activeTabHasAccess = true;
+  }
   const tab = await getTargetTab();
   if (tab?.url) await clearCache(tab.url);
   startAnalysis();

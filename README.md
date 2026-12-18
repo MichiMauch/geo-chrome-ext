@@ -17,7 +17,7 @@ Generative Engine Optimization prepares your content for AI-powered search engin
 - **Score Tracking** — Per-URL history (up to 50 analyses), trend indicator, sparkline chart, smart content-hash caching
 - **HTML Report Export** — Standalone, client-ready report with explanations and fix snippets ("Save as PDF" included)
 - **Online Check Handoff** — "Check online and share" opens the page on [geo.mauch.rocks/check](https://geo.mauch.rocks/check), which runs the same rules on the server and returns a shareable report link. Offered for public addresses only; query and fragment are never passed on. The extension stays the workbench for logins, staging and pages built by JavaScript
-- **Privacy-First** — All analysis runs locally; `activeTab` model, no host permissions, no install warning, no tracking
+- **Privacy-First** — All analysis runs locally; `activeTab` model, no host permissions at install, no install warning, no tracking. Optional access per website (asked on the refresh button) lets the open panel analyze the next page of that site
 - **6 Languages** — German, English, French, Spanish, Portuguese, Italian (auto-detected, manually switchable)
 
 ## Analysis Criteria
@@ -168,7 +168,7 @@ Issue tracking uses [beads](https://github.com/steveyegge/beads) (`bd ready`, `b
 
 - TypeScript
 - Vite
-- Chrome Extension Manifest V3 (side panel, `activeTab` — no host permissions)
+- Chrome Extension Manifest V3 (side panel, `activeTab`, optional host permissions per site — none at install)
 - Tailwind CSS (panel) / standalone CSS (report & dashboard)
 - Vitest (110+ tests, jsdom for DOM utilities)
 
